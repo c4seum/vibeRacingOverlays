@@ -150,6 +150,8 @@ namespace vibeRacingOverlays.Data.Model
         public SessionFlags Flags;
         /// <summary>The player's live delta to their best lap ever, best lap of this session and optimal lap (best sectors).</summary>
         public LapDelta DeltaBest, DeltaSessionBest, DeltaOptimal;
+        /// <summary>The lap time DeltaSessionBest is measured against: the player's own best lap of this session (0 or less = none yet).</summary>
+        public float LapBestLapTime;
         public string TrackName = "";
         public double TrackLengthKm;
         public float TrackTemp;

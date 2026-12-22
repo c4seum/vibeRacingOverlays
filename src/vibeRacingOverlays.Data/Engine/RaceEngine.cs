@@ -216,6 +216,7 @@ namespace vibeRacingOverlays.Data.Engine
             snap.DeltaBest = s.DeltaBest;
             snap.DeltaSessionBest = s.DeltaSessionBest;
             snap.DeltaOptimal = s.DeltaOptimal;
+            snap.LapBestLapTime = s.LapBestLapTime;
             snap.Car = s.Car;
             snap.PitSpeedLimit = session.PitSpeedLimit;
             snap.PitBoxPct = session.PitBoxPct;
