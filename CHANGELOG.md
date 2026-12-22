@@ -13,10 +13,36 @@ Versions: the last digit is for fixes only, the middle digit for new features.
 - Dragging an edge snaps to the screen and to other widgets (Shift: no snapping, Ctrl or *Keep proportions*: width and height together).
 - Fuel calculator (Klasse and Focus): choose and order the **big values** and the **columns**, and a **fuel bar** that shows how much of what you need for the race is in the tank.
 - Relative: column **Laps ahead / behind you** (+1L, -1L), so a lapped car isn't only recognizable by its colour. Off in your widgets, on in the Default preset.
+- New widget **Inputs**: a trace of your throttle and brake over the last 3 to 15 seconds, with bars, gear, speed and steering angle. The brake line turns yellow and thicker where ABS works. Every part can be switched on and off and put in your own order.
+- New widget **Delta**: your live difference to your best lap ever, your best lap of this session or your optimal lap, as a number and a bar from the middle, with an arrow that says whether you are winning or losing time right now. Optional: the lap time you are heading for.
+- New widget **Sectors**: your time and difference per sector, against your best lap or your best sectors of this session, with the sector you are in and the lap total. Sectors below each other or side by side.
+- New widget **Corner speed**: the lowest speed and the speed at braking of the corner you just drove, with the difference with your best lap. Optional list of the last corners, in km/h or mph. It learns the corners of a track from your own laps.
+- New widget **Track map**: every car on the track with its class colour and number, your own car bigger and white, the cars in the pits, the start / finish line and the sectors. The map is made from your own first clean lap on a track and kept for next time; until then (or by choice) the lap is a straight line.
+- New widget **Radar**: shows which side a car is on and how far it overlaps yours, as bars left and right (also as two separate widgets, for the edges of a triple screen) or as a compact radar with the cars ahead and behind. It disappears when nobody is around.
+- New widget **Faster class**: warns when a car of a faster class (or a car of your own class that laps you) comes up behind you, with its class, the gap, the time until it reaches you and how many cars follow right behind it. It is off the screen while there is nothing to report.
+- New widget **Flags**: shows the flag that matters to you now, as a picture and a word: disqualified, black, repair, furled black (warning), red, yellow (also waving), debris, blue, checkered, white and green. As a block, a bar, or a strip along an edge of the screen. It is only on screen while there is a flag.
+- New widget **Track rejoin**: after a spin or a trip off the track it shows how many seconds away the next car is, in a word (*Wait*, *Look*, *Clear*) and in seconds, and when the next big enough gap comes. It is off the screen the rest of the time.
+- New widget **Duel**: you against the car ahead or behind you in your class, with the gap, the seconds you won or lost over the last 3 and 5 laps, the lap on which one catches the other, and the last laps, position and iRating of both.
+- New widget **Pit assist**: counts down the metres to your pit box, shows your speed against the pit limit and whether the limiter is on, and warns when you are too fast, forgot the limiter or drove past your box. It is only on screen from the pit entry until just after the exit.
+- New widget **Pit rejoin**: where you come out if you stop now. It shows clear, tight or traffic, your class position now and after the stop, the time you lose, and a line with the cars around you at the pit exit and their gaps. The time the pit lane costs is measured on your own stops and kept per track and car.
+- New widget **Tires**: temperature, tread left and laps of each tire, laid out like the car, with the lap iRacing last measured them.
+- New widget **Fuel delta**: the fuel of this lap so far against a target (your average, what you may use to reach the finish, or your own number), as litres and a bar from the middle, with marks for the use that gives you one lap more or one lap less.
+- New widget **Car settings**: brake bias, TC, TC 2, ABS, anti-roll bars, engine map and fuel mixture, only what your car has. When you change one, it is shown big for a moment, with an arrow for up or down.
+- New widget **Weather**: track and air temperature, how wet the track is, rain and humidity, each with what it did over the last minutes, and the wind on your car (headwind, tailwind or from the side) with an arrow and its speed.
+- New widget **Data blocks**: blocks you put together yourself, each with one value: position, lap, time left, clock, fuel, incidents, brake bias, lap times, gaps, temperatures and more.
+- All new widgets come in the styles Klasse and Focus, and nothing is added to your layouts by itself: use *Add* below the widget list.
+- Standings, Relative: the class column can show a **class symbol** (1 to 4 pieces, the same mark as in the class headers; 1 = the fastest class) or the **class name** next to the class colour. Your existing widgets keep the narrow colour bar; the Default preset of the Relative uses the symbol.
+- Standings: the tire column can **hide itself while everyone has the same tires** (format "Hide if all same"). It comes back when the tires on track differ and stays a minute after that. Off in your existing widgets, on in the Default preset.
+- Standings, Relative: new column **License, iRating and gain**: the three as one label, narrower than separate columns. The gain (estimated iRating change) only shows in a race. Off everywhere; switch off the separate columns when you use it.
+- Standings, Relative: **Columns per session type**, one table that switches every column on or off for practice & qualifying and for the race. In the Relative this is new: until now its columns were the same in every session. Nothing changes in your existing widgets.
+- Fuel calculator: a hotkey or wheel button that sets the refuel amount in iRacing's pit menu, and shows whether iRacing took it over. Off by default: switch on *Send refuel to iRacing* in the widget's settings and pick a key or button in the Hotkeys menu. It is the only thing the app can change in iRacing.
+- **Layouts can switch by themselves** (*Layout > Switch automatically...*): rules choose the layout by session type (practice, qualifying, race), in or out of the car, and the number of screens. Off by default.
 
 ### Changed
 - **Softer text in all widgets**, also your existing ones: letters are no longer forced to the pixel grid, which made them look sharp and uneven. Sizes and positions stay the same.
 - New **Default presets**: Klasse, Lexend. Your existing widgets stay as they are; "Reset" keeps a widget's style and goes back to the defaults of that style.
+- Klasse and Focus, *Own size*: a widget with more than one arrangement can now be made as narrow or as low as any of them allows (the Fuel calculator too).
+- The demo car now brakes, turns and accelerates like a driver, with 11 braking zones a lap.
 
 ## [1.5.0] - 2026-10-27
 

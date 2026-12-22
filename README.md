@@ -4,7 +4,7 @@
 
 vibecoding easy to run iRacing overlays.
 
-vibeRacingOverlays shows live race information on top of iRacing: standings, relative and a fuel calculator. Each overlay is a widget that you can place, size and style yourself. The app is built to cost as little FPS as possible. It works directly with iRacing, without SimHub or any other program.
+vibeRacingOverlays shows live race information on top of iRacing: standings, relative, a fuel calculator and 17 more widgets, from a track map to tires. Each overlay is a widget that you can place, size and style yourself. The app is built to cost as little FPS as possible. It works directly with iRacing, without SimHub or any other program.
 
 ## Features
 
@@ -45,6 +45,12 @@ The cars directly around you on track, with the time difference to each.
 - Cars in the pits are shown in grey, so you see at a glance who isn't racing you. With **Cars in the pits: Dim row** the whole row fades (car number, license and class color too); only the PIT badge stays bright.
 - Optional columns: last lap and laps in the current stint.
 
+In the Standings and the Relative:
+- **Class**: in multiclass sessions the class shows as a colour bar, as a wider symbol (one piece for the fastest class, two for the next, up to four) or with the class name. Choose it at Columns > Class.
+- **License, iRating and gain**: one column with the license, the iRating and, in a race, the estimated iRating gain or loss. Use it instead of the separate columns when you want a narrower widget.
+- **Tire compound > Hide if all same**: the column is only there while cars on track have different tires (and a minute longer).
+- **Columns per session type**: a table below the column list. Tick per column whether it shows in practice & qualifying and in the race. For Standings these are the same switches as in the column list of each session type; order and formats stay separate there.
+
 ### Fuel calculator
 How much fuel you use and need.
 - In the styles Klasse and Focus you choose and order the big values, the rows and the columns yourself, with a fuel bar if you like. In the Classic style there are two layouts (Content > Layout): **Table**, in the style of the Relative and Standings (header bar with the clock, fuel level and laps in race big, then a row per estimate with columns L/lap, laps, refuel, stops and fuel at the end), and **Classic**, the original free layout with big values. "Value font size" scales the whole widget. In Table the header bar can be turned off (Header bar > Show header bar); hotkey confirmations then show for 2 s in place of the fuel level and laps labels.
@@ -57,6 +63,209 @@ How much fuel you use and need.
 - Laps with a pit stop, refuel or caution are left out of the average.
 - **Race: practice / qualifying average** (Estimates): on the grid, during the pace lap and lap 1, when the race has no lap of its own yet, the Average row ("Average (P/Q)") uses your average of practice and qualifying with the same car on the same track, also when iRacing restarts the sim between those sessions. That way you already see how much fuel the race needs while you grid. Before the start, *Laps in Race* includes the rest of the pace lap. The race average itself starts when you cross the line at the green: the pace lap is not in it, and lap 1 is its first lap.
 - **Reset average** (a hotkey) sets the counter to 0 but keeps the start of the lap you are driving: that lap counts in full at the line, not just the part after the reset.
+
+**Send the refuel amount to iRacing.** One press puts the calculated amount in iRacing's pit menu, so you don't have to type it. Two things are needed, both off by default:
+
+1. *Send refuel to iRacing* in the settings of the Fuel calculator (Content).
+2. A key or wheel button for *Send refuel to iRacing* in the Hotkeys menu (block Fuel calculator).
+
+What is sent is the *Refuel* amount for your average, safety margin included, in whole litres: rounded up and at most a full tank. iRacing also ticks its own fuel box then. Nothing else in the pit menu changes, and nothing is ever sent without a press.
+
+It only works in the car, with the Fuel calculator on screen, because that is where you see the outcome:
+
+- **Pit fuel set: 47 L**: checked, the amount is in the pit menu.
+- **Pit fuel already 47 L**: it was in the menu already, nothing was sent.
+- **Set 40 L, not 47**: the pit menu changed, but to another amount.
+- **Pit fuel NOT set** or **NOT confirmed**: check the pit menu yourself.
+- **No refuel needed** / **No refuel amount**: nothing was sent, so an amount that was already in the pit menu stays there.
+- **Would send 47 L**: the demo, nothing is sent.
+
+### Inputs
+**Inputs** shows what your feet and hands do. The trace runs from left (the past) to right (now): green is the throttle, the thicker red line is the brake, and where ABS works the brake line is yellow and thicker again. The bars show how far each pedal is pressed, in percent; the name under the brake bar changes to *ABS* while it works.
+
+Choose the parts and their order in the *Content* card: trace, throttle, brake and clutch bar, gear, speed (km/h or mph) and steering angle. Extra width goes to the trace. For a small widget with only bars, switch the trace off. *Trace length* sets how many seconds it shows; the clutch and the steering wheel can get a line in the trace too (steering: middle = straight ahead, up = left, the edges are half a turn).
+
+This widget moves all the time, so it redraws more often than the others (20 times a second). A lower *Refresh rate* costs less; the trace stays complete.
+
+### Delta
+**Delta** shows whether you are faster or slower than your own reference lap.
+
+- The number is the difference in seconds: `-0.24` (green) is faster, `+0.24` (red) is slower.
+- The bar starts in the middle: to the left you are faster, to the right slower. *Bar range* (0.5, 1 or 2 s) is the difference at which it is full; with a bigger difference its end gets a triangle.
+- The arrow is about this moment: ▲ you are winning time, ▼ you are losing time, no arrow means about the same.
+- *Compare with*: **Best ever** (also from earlier sessions), **Session best** or **Optimal lap** (your best sectors put together).
+- *Predicted lap time*: your best lap of this session plus your difference to it now. It always counts from your session best, whatever you compare with, because iRacing gives no lap time for the other two.
+- "-" and no bar: iRacing has nothing to compare with yet, for example before your first timed lap.
+
+### Sectors
+**Sectors** shows how each part of your lap went. The app measures the sector times itself, at iRacing's own sector limits.
+
+- **Purple block**: your fastest of this session. It is about your own times: iRacing gives no sector times of other drivers.
+- **Green** with a minus: faster than what you compare with, but not your fastest. **Yellow** with a plus: slower.
+- **White name and whole seconds**: the sector you are in now. The time gets its decimals and difference when the sector is done.
+- **Grey**: the sectors still to come show your previous lap. A grey difference in this lap means the time doesn't count as a best one: you were in the pit lane, got an incident, or drove under a full course caution or before the start.
+- After the line the finished lap stays in view for 8 seconds.
+- *Compare with*: **Best lap** (the sectors of your fastest lap) or **Best sectors** (your fastest time in each sector, also from different laps). With Best sectors a faster sector is always purple, so a sector is never green; the lap can be purple with a plus: your fastest lap, but slower than your best sectors together.
+- *Lap total*: the lap time, and while driving the differences of the sectors done so far added up.
+- "-": nothing measured yet, or nothing to compare with yet. After a reset, a tow or getting out, timing starts again at the next sector limit, and the lap time at the start / finish line.
+- Your best times start empty in every session.
+
+### Corner speed
+**Corner speed** shows how you drove the last corner, right after you accelerate out of it:
+
+- **Corner**: its number, counted from the start line. This is the widget's own count, so it can differ from the official turn numbers. Two low points within 80 m (a tight chicane) count as one corner, and a bend where you lose less than about 9 km/h doesn't count.
+- **Lowest**: your lowest speed in the corner, and **Lowest +/-**: the difference with your best lap. Green with a + is faster, red with a - is slower.
+- **Braking**: your speed when you put the brake down for this corner, with its own difference. A corner without braking shows *-*.
+
+On a new track or with another car it first says *Drive one clean lap*: that lap shows where the corners are, and from the next lap on you see the differences. Corners and your best lap are kept per car and track, so next time they are there right away. The numbers stay the same during a session. If the first lap had an extra slow moment (traffic, a mistake), the corners are corrected once, at the start of a next session, when you have driven at least three clean laps.
+
+*Best lap* is your fastest clean lap with this car on this track while the app was running, also from earlier sessions. Clean means: a whole lap without pits, off-track, incident or full course caution.
+
+Settings: *Speed unit*, *Show corner list* with *Corners in the list*, and the order and on / off of the big values and the columns of the list. To start over for a track, close the app and delete the file `corners <car>@<track>.json` in the folder `measured` next to the app's settings (`%APPDATA%\vibeRacingOverlays`).
+
+### Track map
+**Track map** shows where everyone is on the track. Your own car is the big white one. The others have their class colour, and a shape per class (from the fastest class: round, square, square with a bar below, square with two bars; without a number: round, square, diamond, triangle). Cars in the pits are open rings next to the track. The thick white line is start / finish, the arrow shows the driving direction and the thin lines are the sectors.
+
+iRacing doesn't provide a map, so the app draws it from your own driving: drive **one clean lap**, from line to line without leaving the track, spinning, stopping or visiting the pits, and the map is there. It is kept per track for all later sessions. Until then you see a straight line from start to finish; you can also choose that with *Display*.
+
+*Orientation* and *Rotation* turn the map. *Car numbers* shows them for all cars, your class or only you. Where cars are close together there isn't room for every number: you, the two cars ahead and behind, and your class go first, the others become a dot. *Cars in the pits* and *Sectors* can be switched off.
+
+### Radar
+**Radar**: is there somebody next to me?
+
+- *Side bars*: a lane on the left and on the right of your own car. A bar appears when a car is next to you and moves with the overlap: level with your own car mark = side by side. Yellow: it overlaps up to half a car; red: more than that. Two cars on the same side give two bars and a "2".
+- *Radar*: the same around your own car, plus the cars ahead and behind as lines across the full width.
+- *Side* (side bars): Both, Left or Right. For a bar at each edge of your screen or on your side monitors, add the widget twice: one with Left, one with Right.
+- *Distance ahead* and *Distance behind*: how much track the widget covers.
+- The widget is only on screen when there is a car to show (in Edit layout always).
+- iRacing only tells left or right, not how far to the side. When it isn't certain which car is on that side (two cars arriving at the same moment), the whole lane lights up with a frame: somebody is there, the place is unknown.
+
+### Faster class
+**Faster class** appears when a faster car that is closing in is within the warning time (5 seconds by default) behind you.
+
+- **Class**: the name in the class colour, with the class mark. *Faster class* is a car of a quicker class, *Laps you* a car of your own class that is a lap or more ahead. **+2**: two more of these cars are right behind it.
+- **Gap**: how many seconds it is behind you, the same value as in the Relative. It stands out from 1 second on.
+- **Here in**: when it reaches you if it keeps closing in as fast as in the last 8 seconds. *-* means it isn't closing in right now, or hasn't been measured long enough.
+
+The widget stays for a moment while the car passes. A car that comes closer and then keeps the same pace goes away after a while (15 seconds, or 30 when it is within 2 seconds) and comes back when it closes in further. Cars in the pits don't count, and there are no warnings while you are in the pits or before the start.
+
+Settings: *Warning time*, *Own class lapping you*, *Only in races* and *Time until it reaches you*. In Edit layout the widget always shows.
+
+### Flags
+Shows which flag counts for you right now, always with its word, so you never depend on the colour alone. Without a flag the widget is not on screen (in *Edit layout* you see an empty flag, so you can place it).
+
+- **Show as**: *Block* (a big flag with its word), *Bar* (a small flag and the word on one line), *Edge* (a strip in the colours of the flag for the top or bottom of the screen) or *Side edge* (the same upright, for the left or right). To make a strip as long as your screen, choose *Size: Own size*, set the width or height and anchor it to the edge. Want strips on more than one edge? Add the widget more than once.
+- **Minimum time**: a flag stays on screen at least this long (3 seconds), so it doesn't flicker.
+- **Flags**: switch off what you don't want to see. When several flags count, the highest in the list is shown: your own penalties and damage first, then red, yellow and debris, then blue, checkered, white and green.
+
+Green only shows for a moment: at the start, and when the track goes green again. The checkered flag goes away 10 seconds after you finish.
+
+*Edge* is a strip and not a frame around the whole screen: a see-through window over the whole screen can cost FPS, also where it is empty.
+
+### Track rejoin
+**Track rejoin** appears when you are beside the track, spin, or stand still on the track, and goes away a few seconds after you are back up to speed. A short trip over a kerb doesn't count, and neither do the pits and the grid.
+
+- **Rejoin**: *Wait*: the next car reaches you within 5 seconds. *Look*: within 10 seconds. *Clear*: no car within that time. Both limits are settings.
+- **Next car**: seconds until the next car reaches you, at its own pace. Slow cars are counted a little early, because they can speed up. *none*: nobody is driving.
+- **Gap in**: seconds until no car comes by for at least the look time. *-* once you drive on the track again.
+
+The widget only tells you when cars arrive. It doesn't see where on the track they drive or what their drivers will do: keep looking yourself, the decision is yours. Cars in the pits don't count, and a car that stands still doesn't count until it drives again. *-* everywhere means there is no answer, for example because iRacing reports no other cars on the track; it does not mean the track is empty.
+
+Settings: *Wait below*, *Look below* and *Time until a gap*. In Edit layout the widget always shows.
+
+### Duel
+**Duel** puts you next to one opponent of your own class: the car ahead, the car behind, or whichever of the two is closest (*Opponent*). Of the two rows, the car that is ahead is on top.
+
+- **Gap**: the seconds between you, live. *+1L*: a lap or more apart.
+- **Last 3 laps / Last 5 laps**: what you won (+) or lost (-) on this opponent in those laps, measured at the start / finish line. Plus is always good for you, also against the car behind. Only complete racing laps count: lap 1, laps with a pit stop and laps under caution don't, so after a stop it starts over and shows *-* until there are 3 (or 5) laps again.
+- **Catch**: the lap on which the car behind reaches the car ahead: you your opponent (green), or your opponent you (orange). It only shows with a steady trend. *Now*: it is happening. *No*: not before the end of the race. *-*: no steady trend.
+- **Lap times**: the last laps of both, in a race the same laps below each other. *PIT*: a lap with a pit stop.
+
+After overtaking, the widget goes on with the next car. Every car is timed all the time, so a new opponent has a trend of its own right away.
+
+In practice and qualifying nobody races each other on track: there the opponent is the car one place faster or slower, the gap is the difference between your fastest laps, and the trend and the catch are left out.
+
+Settings: *Opponent*, *Last laps* (1 to 5), and the order and on / off of the big values and the columns.
+
+### Pit assist
+**Pit assist** appears when you turn into the pit entry and goes away 3 seconds after the pit exit.
+
+- **Status line**: where you are (pit entry, pit lane, in the box, pit exit). A warning takes its place: *TOO FAST*, *LIMITER OFF*, *PAST THE BOX*, or *LIMITER ON* when it is still on after the exit.
+- **To box**: the distance to your pit box, in bigger steps while it is far away and per metre from 50 m. It gets a colour from 50 m (*Countdown stands out from*). *Past box* counts how far you went too far, *OK* means you stand in your box. After your stop it shows *-*.
+- **Limit 60**: your speed, with the limit of this track as its label. Yellow at the pit entry: still above the limit. Red in the pit lane: more than 1 km/h over it.
+- **Limiter**: *ON*, *OFF*, or *-* when it isn't known whether your car has one. iRacing doesn't tell, so the app remembers it per car from the first time you use the limiter; before that there is no *LIMITER OFF* warning.
+- **Throttle** and **Clutch** (off by default): the pedals, for driving away from the box.
+
+Settings: *Status line*, *Speed unit* (km/h or mph), *Countdown stands out from (m)*, and the order and on / off of the values. In Edit layout the widget always shows.
+
+### Pit rejoin
+**Pit rejoin** answers one question: where do I come out if I stop at the next chance?
+
+- **Pit exit**: *Clear* when the nearest car at the pit exit, ahead or behind and of any class, is at least 3 seconds away (setting), *Tight* from half of that, *Traffic* when it is closer.
+- **Pos now / Pos after**: your class position now and right after the stop. Cars that still have to stop count where they are now, so late in a round of stops the real position is usually better.
+- **Time lost**: the pit lane plus the time you stand still. In the pit lane it is what is still left of it.
+- **The line**: the track at the pit exit with you in the middle, cars behind on the left and cars ahead on the right, in their class colour. The coloured part is the distance that has to be free. Above it the nearest car on both sides, with *+1L* for a car a lap ahead of you and *-1L* for one a lap behind.
+- **Pit lane**: what the pit lane costs, and where that number comes from: *own value* (your setting), *from others* (three or more stops of your class) or *measured* (your own stops). **Stop**: the time standing still.
+
+Set it up once per car: the *Fill rate* (litres of a stop divided by the seconds it took), the *Tire time*, and whether tires and fuel go at the same time. In a race the fuel is what you need to finish, as in the Fuel calculator.
+
+"-" means there is no honest answer: before the start, under a full course caution, after the flag, during a tow, or in the first laps while your fuel use isn't known. The first time you are in the pit lane of a track it can also be "-", because the app hasn't seen the pit exit yet. In practice and qualifying there is no position and no fuel to finish the race with: only the pit lane and the tires count.
+
+### Tires
+**Tires** shows your four tires where they are on the car: front at the top, left tires on the left.
+
+- **Measured**: iRacing doesn't give tire values while you drive. It measures them when a pit stop starts, or when you go back to the pits in practice. The header says how many laps you had done then; "-" means nothing has been measured in this session yet (at the start of a race too).
+- **PREV** on a tire: it was fitted after the measurement, so the temperature and tread next to it are of the tire that came off. After a stop with new tires that is what you see until the next stop. Without PREV the picture shows how much tread is left.
+- **Temp**: the average carcass temperature. Red with ▲ = hot, amber with ▼ = cold; where that starts is up to you (*Hot above*, *Cold below*), because it differs per car.
+- **Tread %**: how much is left of the most worn part; red with `!` below *Low tread below*.
+- **Laps**: laps on the tire that is on the car now. This one does count while you drive, for each tire apart, so also when you change only two. "-": the app was started after the tire was fitted.
+- *Inner, middle and outer*: three temperatures and three tread values across each tire, with the outer edge on the outside, as on the car. Underlined: the value the sign is about.
+- *Content*: which values you see, their order, and °C or °F.
+
+### Fuel delta
+**Fuel delta** shows during the lap whether you use more or less fuel than planned.
+
+- The number is the difference up to this point of the lap: `-0.10` (green) is 0.10 L less than the target, `+0.10` (red) is more. White means on target (within 1%). It starts at 0 at every line crossing.
+- *Target*: **Average** (your last 10 valid laps; in a race, until your first race lap is done, the average of practice and qualifying), **To finish** (what you may use per lap to reach the finish without another stop) or **Own value**.
+- With *To finish*, **OK** means your average is already low enough, and **PIT** means a stop is needed: you would have to use more than 20% less than your average.
+- The bar goes to the left when you use less and to the right when you use more. It is full at 10% of the target; beyond that its end gets a triangle, and the number still shows the real difference.
+- The marks **+1 lap** and **-1 lap**: when the bar is past a mark at the end of the lap, that lap's use makes your fuel last a lap more, or a lap less. A mark only shows when it is within 10% of the target.
+- *Projected lap*: what you used so far plus your average for the rest of the lap.
+- *Safety margin*: litres that stay in the tank. Give it the same value as in your Fuel calculator.
+- Fuel isn't used evenly over a lap. The app learns from your valid laps how much is normally gone at each place, and remembers that per car and track. Until the first valid lap it counts evenly, so the number can be off during that lap.
+- "-" means there is nothing to compare: the lap to the first line crossing, the pit lane and the out lap, after a reset, before the green, or no average yet.
+
+### Car settings
+**Car settings** shows what you can adjust from the seat, and confirms a change.
+
+- Only what your car has is shown: brake bias, TC, TC 2, ABS, front and rear anti-roll bar (ARB), engine map, fuel mixture and throttle shape (off by default). You choose which ones, and their order.
+- Change a setting and the widget shows only that one, big, with its new value and ▲ (up) or ▼ (down). The widget keeps its size and place. *Show a change for* sets how long (3 s by default).
+- *Only show changes*: the widget is only on screen during those seconds.
+- A setting you switched off in the list isn't shown when it changes either.
+- Another car, or another setup loaded in the garage, doesn't count as a change.
+
+### Weather
+**Weather** shows what the weather and the track are doing.
+
+- **Track** and **Air**: the temperatures, in °C, °F or both. **Rain** and **Humidity** in percent.
+- **Surface**: how wet the track is, in iRacing's seven steps: Dry, Mostly dry, Damp (very lightly wet), Lightly wet, Wet (moderately wet), Very wet, Soaked (extremely wet). From Damp on it is amber.
+- The triangle behind a value is its trend: ▲ (amber) it went up, ▼ (green) it went down, with how much; `=` means about the same. Amber is usually slower (a hotter or wetter track), green usually faster. Temperatures and humidity are compared with 10 minutes ago, rain and wetness with 5 minutes ago. Nothing there: not measured long enough yet; a trend starts after half that time and starts over in each session.
+- **Wind on the car**: the arrow shows where the air goes, seen from your seat, with up as the nose of your car: ↓ is a headwind, ↑ a tailwind, → wind from the left. While you aren't in the car it says where the wind comes from (*Wind from SW*). Speed in km/h, mph or m/s.
+- *Content*: which values you see, their order and their units.
+- With *Own size* the shape follows the box: a column, a grid or one row.
+- "-": iRacing doesn't give the value.
+
+### Data blocks
+**Data blocks** shows the values you choose, each in its own block.
+
+- *Content*: which blocks you see, their order and their format. There are 20: position (class or overall), lap, laps to go, time, clock, fuel, laps of fuel left, fuel per lap, incidents and limits, brake bias, last and best lap, gap to the class leader and to the cars ahead and behind, track and air temperature, humidity, strength of field and cars.
+- *Columns*: how many blocks go next to each other. 0 = automatic: up to four in one row, more in an even grid. With *Own size* the automatic grid follows the shape of your box.
+- *Key block*: the one block that stands out, or none.
+- *Lap* is your own lap; in a race with the length of the race behind it (`≈` = estimated, in a race on time).
+- *Gaps* are within your class. In practice and qualifying they compare best laps.
+- *Last lap* turns green and says *Own best* on your best lap, and purple with *Class best* on the fastest lap of the class.
+- *Laps of fuel left* uses your average. It turns amber below two laps and red below one, unless it is enough to finish.
+- "-": there is no value now, or your car doesn't have it (brake bias).
 
 ## Installation
 
@@ -86,6 +295,10 @@ What changed in each version is in the [changelog](CHANGELOG.md). Older versions
 5. **Layouts** are what you use: the layout selected in the list is the active one, and every change (also to its widgets) is kept automatically, there's nothing to save. Switch with the list (or a hotkey, see below). The buttons below the list **add** a new, empty layout, **rename** (✎), **duplicate** (a copy with all its widgets) or **delete** (🗑) the active one. A widget you add appears in the centre of the main screen.
 6. **The Layout menu** (top bar): **New empty layout**, **New layout from preset** (a preset is only ever loaded into a new layout, so it never overwrites one you work with), **Rename**, **Delete**, **Save as preset** / **Save to preset** (store the active layout), **Manage presets** (rename / delete) and **Export / Import layout** (files to share or for another PC; an imported layout becomes a preset, you can also drop files on the window). **Get started** is the app's own preset and always stays intact; a new installation starts with it (Standings top left, Relative bottom right, Fuel calculator bottom left, on your main screen). After an update, a layout called "Get started" is added again if you don't have one (your active layout stays active). A "Get started" layout you already have is never changed, so your changes in it are safe. If you delete it, it doesn't come back with updates; you can always make it again with **New layout from preset**.
 
+**Switch layouts automatically.** Open *Layout > Switch automatically...*, add rules and switch it on. A rule says: in this session, in or out of the car, with this many screens, use this layout. The first rule in the list that fits counts, so put the most specific one on top. When no rule fits, the layout stays as it is. A layout you choose yourself stays until another rule starts to fit. Nothing switches while *Edit layout* is on. The window shows the situation now and marks the rule that fits; the bottom bar of the app shows which rule is active, or that you chose the layout by hand.
+
+Session type and in / out of the car only count with iRacing, not with the demo race. A rule with only a number of screens also works without iRacing (for example 3 screens at home, 1 on a laptop). Warmup and Offline Testing count as practice.
+
 ### Undo
 
 Made a change you didn't want? **Undo** (↶ at the top, or `Ctrl+Z`) puts it back, **Redo** (↷, `Ctrl+Y`) does it again. The tooltip says what will be undone, for example *Undo: move 'Relative'*.
@@ -103,7 +316,7 @@ These also work while iRacing has focus. Set them in the **Hotkeys** menu: every
 |---|---|
 | Widgets | Edit layout on/off (move, resize and lock widgets), show/hide all widgets, show/hide widget 1 to 5 (by their place in the widget list of the active layout) |
 | Layouts | Next layout, previous layout, layout 1 to 4 (by their place in the layout list) |
-| Fuel calculator | Increase custom / Decrease custom (custom fuel per lap +0.01 / -0.01 L, a fuel saving target; from "average" it starts at your current average), Set custom (custom = your current average), Reset average (start the averages again, after a caution or an incident) |
+| Fuel calculator | Increase custom / Decrease custom (custom fuel per lap +0.01 / -0.01 L, a fuel saving target; from "average" it starts at your current average), Set custom (custom = your current average), Reset average (start the averages again, after a caution or an incident), Send refuel to iRacing (see Fuel calculator) |
 
 A key or button can do two things: one action on a short press and one on a hold. A short press goes off right away, or, when the same key or button also has a hold action, when you let go before the hold time. A hold goes off once the hold time has passed, while you still hold it. **Repeat** (behind the field; for fuel +/- and next / previous layout) makes a short press go on while you hold it: again after 0.4 s, then about 14 times a second. It's greyed when the key or button also has a hold action. The Fuel calculator confirms its hotkeys for 2 seconds in its header (for example "Averages reset").
 

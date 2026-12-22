@@ -78,9 +78,14 @@ src/vibeRacingOverlays.Data      no UI
   Engine/                 RaceEngine: positions, live gaps (100 checkpoints/lap), relative,
                           pit/tow/stint tracking, iRating estimate, SOF, fuel, class naming
                           TelemetryService: background thread + source switching
+  Engine/Modules/         one EngineModule per new widget (Track per frame, Build per snapshot, Demo for demo events, Reset);
+                          EngineStore keeps what they learn (track shape, corners, pit loss) as JSON in <settings folder>\measured,
+                          never in the demo
   Model/                  RaceSnapshot, CarInfo, FuelInfo
 src/vibeRacingOverlays.App       WPF
-  Widgets/                Standings, Relative, Fuel (settings class + Draw, the Classic look)
+  Widgets/                one settings class + widget per type; Standings, Relative and Fuel also have Draw (the Classic look)
+  Core/                   settings, presets, hotkeys; LayoutRules.cs: Match (pure function) and LayoutSwitcher (waiting times;
+                          only switches when another rule starts to fit), asked 4x a second by OverlayManager.TickAutoLayout
   Panels/                 the styles Klasse and Focus: StyleTokens (the style table), PanelLayout (size from content),
                           blocks (header, table, big values, bar), CarCells (all car columns), one XxxPanel per widget
   Rendering/              DisplayList, WpfRenderer, preview renderer, formatting
@@ -103,7 +108,8 @@ src/vibeRacingOverlays.Setup     per-user installer (.NET Framework 4.8), app em
    - Column lists: implement `ITableSettings` with `ColumnDef`s; `ColumnDef.Fit(sample)` gives a column its fixed width (widest content per format; only the name uses `UserWidth()`), `ColumnDef.WithFormats(default, (key, example)...)` adds a format drop-down per column (the label is an example of the result, like "1:35.764"). Header item lists work the same via `IHeaderItems`.
    - Settings that differ per session type: put them in a profile object and implement `ISessionProfiles` (the editor shows the P&Q / Race switch and edits that profile; the rest of the widget's settings stay shared), plus `INormalizable` for migrations after loading. See `StandingsSettings`.
 2. Create `XxxWidget : Widget` and implement `Plans(PanelContext)`: what it shows, as blocks. `PanelLayout` finds the size and draws them, in both styles. (`Draw(DisplayList, RaceSnapshot)` is the Classic look; new types have none: `HasClassic` = false.) Text is drawn with equal-width digits (`TabularText`), so numbers in a column line up.
-3. Register both in `Widget.Create`, in `Widget.Catalog`, and with `[JsonDerivedType]` on `WidgetSettings`. A Default preset for the new type is created automatically (from its preset file in `app/defaults/presets`, else the code defaults). Add that preset file to give the type its recommended settings.
+3. Needs the widget its own measurements? Add an `EngineModule` in `Data/Engine/Modules`; `snap.Car` (`PlayerCarState`) has pedals, spotter, weather, tires and pit service. Check it with `--layout-check <file> --only "Name"` and `--snapshot <folder> --only "Name"`. Demo events of a module change what the other widgets see in the demo too.
+4. Register both in `Widget.Create`, in `Widget.Catalog`, and with `[JsonDerivedType]` on `WidgetSettings`. A Default preset for the new type is created automatically (from its preset file in `app/defaults/presets`, else the code defaults). Add that preset file to give the type its recommended settings.
 
 ## Changing a widget (new options, new look) without changing what users have
 
