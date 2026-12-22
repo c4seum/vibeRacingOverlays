@@ -618,6 +618,7 @@ namespace vibeRacingOverlays.App.UI
                 { "Car brand", "Short name of the car brand, for example LAM or BMW" },
                 { "License / SR", "License class and safety rating, in the license colour" },
                 { "iRating change (est.)", "Estimated iRating gain or loss if the race ended now (green / red)" },
+                { "License, iRating and gain", "The three together as one label, narrower than three columns: license and safety rating, iRating, and in a race the estimated iRating gain or loss. You can switch off their own columns then" },
                 { "Gap to leader", "Time behind the leader of the class" },
                 { "Gap to fastest", "Difference to the fastest lap of the class" },
                 { "Interval", "Time to the car one position ahead" },

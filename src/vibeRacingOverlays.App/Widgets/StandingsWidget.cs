@@ -100,6 +100,13 @@ namespace vibeRacingOverlays.App.Widgets
                 .WithFormats("k1", RatingFormats);
         }
 
+        /// <summary>License, iRating and the estimated gain as one label; off by default (DEVELOPMENT.md, "Changing a widget").</summary>
+        public static ColumnDef CombinedColumn()
+        {
+            return new ColumnDef("rating", "License, iRating and gain", "RATING", 120, false, Align.Left).Fit(ClassicCells.RatingSample, 1f, ClassicCells.RatingExtra)
+                .WithFormats("L1k1", ("L1k1", "A3.4  4.5k  +12"), ("L1full", "A3.4  4567  +12"), ("Lk1", "A  4.5k  +12"), ("Lfull", "A  4567  +12"));
+        }
+
         public static ColumnDef LastLapColumn(bool on, string defaultFormat)
         {
             return new ColumnDef("last", "Last lap", "LAST", 62, on, Align.Right).Fit(f => "8:88." + Digits(f)).WithFormats(defaultFormat, LapDecimals);
@@ -138,6 +145,7 @@ namespace vibeRacingOverlays.App.Widgets
                 LicenseColumn(),
                 RatingColumn(),
                 new ColumnDef("irdelta", "iRating change (est.)", "iR+/-", 46, race, Align.Left).Fit("▲888"),
+                CombinedColumn(),
                 // race gaps: 53.0, 1:02.3 or +3L; P&Q: +0.532
                 new ColumnDef("gap", race ? "Gap to leader" : "Gap to fastest", "GAP", 50, true, Align.Right)
                     .Fit(f => race ? "88." + Digits(f) + "|8:88." + Digits(f) + "|+88L" : "+88." + Digits(f)).WithFormats(race ? "1" : "3", Decimals),
@@ -454,6 +462,7 @@ namespace vibeRacingOverlays.App.Widgets
                 case "ir":
                     dl.Text(x, y, w, h, Fmt.Rating(c.IRating, col.Format), fs, text, Align.Right);
                     break;
+                case "rating": ClassicCells.Rating(dl, col, c, snap.IsRace, x, y, w, h, fs, text, v => v); break;
                 case "irdelta":
                     if (c.IRatingDelta.HasValue)
                     {

@@ -74,6 +74,12 @@
           "Format": null
         },
         {
+          "Key": "rating",
+          "Enabled": false,
+          "Width": 120,
+          "Format": "L1k1"
+        },
+        {
           "Key": "gap",
           "Enabled": true,
           "Width": 50,
@@ -263,6 +269,12 @@
           "Enabled": true,
           "Width": 46,
           "Format": null
+        },
+        {
+          "Key": "rating",
+          "Enabled": false,
+          "Width": 120,
+          "Format": "L1k1"
         },
         {
           "Key": "gap",

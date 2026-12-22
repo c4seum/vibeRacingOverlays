@@ -70,6 +70,12 @@
         "Format": "k1"
       },
       {
+        "Key": "rating",
+        "Enabled": false,
+        "Width": 120,
+        "Format": "L1k1"
+      },
+      {
         "Key": "pit",
         "Enabled": true,
         "Width": 38,

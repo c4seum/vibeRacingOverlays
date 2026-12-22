@@ -35,6 +35,7 @@ namespace vibeRacingOverlays.App.Panels
         // ---------------------------------------------------------------- widths
 
         const float ClassWidth = 0.28f, SymbolWidth = 0.9f, SymbolHeight = 1.1f, ClassNameMax = 6, ClassGap = 0.35f, Arrow = 0.55f, ArrowGap = 0.2f, License = 1.15f, LicenseGap = 0.25f, NameMin = 6, NameMax = 14, NumberSize = 0.9f, LicenseSize = 0.88f, LeaderSize = 0.82f;
+        const float RatingPad = 0.25f, RatingGap = 0.35f;
 
         static string Digits(string format) { int d; return new string('8', int.TryParse(format, out d) ? d : 1); }
 
@@ -96,6 +97,7 @@ namespace vibeRacingOverlays.App.Panels
                         : LetterWidth(m) + (sr.Length > 0 ? m.Of(LicenseGap) + m.Width(sr, LicenseSize) : 0);
                     break;
                 case "ir": Numbers("iR", f == "full" ? "8888" : f == "k0" ? "88k" : "8.8k|888"); break;
+                case "rating": col.Title = "Rating"; col.Align = Align.Left; col.Width = m => { var r = Rating(m, f); return r.License + r.IRating + r.Gain + (m.S.LicenseBlock ? m.Of(RatingPad) : 0); }; break;
                 case "gap": Numbers("Gap", GapSample(f), true); break;
                 case "int": Numbers("Int", GapSample(f)); break;
                 case "laps": Numbers("Laps", "888"); break;
@@ -113,6 +115,19 @@ namespace vibeRacingOverlays.App.Panels
 
         string GapSample(string f) { return snap.IsRace ? "88." + Digits(f) + "|8:88." + Digits(f) + "|+88L" : "+88." + Digits(f); }
         static float Bar(Metrics m) { return Math.Max(3, m.Of(ClassWidth)); }
+        /// <summary>
+        /// The parts of the combined column with the space before them: license, iRating and (only a race has one) the
+        /// estimated gain. Formats: L1 = license with safety rating, L = letter only; k1 = 4.5k, full = 4567.
+        /// </summary>
+        (float License, float IRating, float Gain) Rating(Metrics m, string f)
+        {
+            bool sr = f.StartsWith("L1");
+            float lic = m.S.LicenseBlock ? m.Width(sr ? "D8.8" : "D", LicenseSize) + 2 * m.Of(RatingPad)
+                : m.Width("D", LicenseSize) + (sr ? m.Of(LicenseGap) + m.Width("8.8", LicenseSize) : 0);
+            float ir = m.Of(RatingGap) + (f.EndsWith("full") ? m.Width("8888") : Math.Max(m.Width("8.8k"), m.Width("888")));
+            return (lic, ir, snap.IsRace ? m.Of(RatingGap) + m.Of(Arrow) + m.Of(ArrowGap) + m.Width("888", NumberSize) : 0);
+        }
+
         static float LetterWidth(Metrics m) { return m.S.LicenseBlock ? m.Of(License) : m.Width("D", LicenseSize); }
 
         // ---------------------------------------------------------------- cells
@@ -153,6 +168,7 @@ namespace vibeRacingOverlays.App.Panels
                 case "brand": p.Text(x, y, w, h, c.Brand, label, Align.Left, s.SmallSize, false); break;
                 case "lic": DrawLicense(p, col, c, x, y, w, h, value, label, heavy, Fade); break;
                 case "ir": Number(Fmt.Rating(c.IRating, col.Format), second); break;
+                case "rating": DrawRating(p, col, c, x, y, w, h, value, label, second, heavy, me, pits, Fade); break;
                 case "gap":
                     if (IsLeader(c)) p.Text(x, y, w, h, "Gap", quiet, col.Align, LeaderSize, false);
                     else if (snap.IsRace && c.LapsDown > 0) Number("+" + c.LapsDown + "L", value, s.KeySize);
@@ -234,12 +250,12 @@ namespace vibeRacingOverlays.App.Panels
         }
 
         /// <summary>A gain or loss: an arrow, the number and the colour say the same.</summary>
-        static void Change(Pen p, float x, float y, float w, float h, int v, string none, bool me)
+        static void Change(Pen p, float x, float y, float w, float h, int v, string none, bool me, bool dim = false)
         {
             var m = p.M;
             float s = m.Of(Arrow), text = x + s + m.Of(ArrowGap);
             if (v == 0) { p.Text(text, y, x + w - text, h, none, p.S.QuietOf(me), Align.Left, NumberSize, false); return; }
-            uint color = v > 0 ? p.S.GoodOf(me) : p.S.BadOf(me);
+            uint color = dim ? p.S.QuietOf(me) : v > 0 ? p.S.GoodOf(me) : p.S.BadOf(me);
             p.List.Icon(x, y + Metrics.Round((h - s) / 2), s, v > 0 ? Icons.Up : Icons.Down, color);
             p.Text(text, y, x + w - text, h, Math.Abs(v).ToString(), color, Align.Left, NumberSize, !p.S.KeyOnly);
         }
@@ -265,6 +281,36 @@ namespace vibeRacingOverlays.App.Panels
             }
             else p.Text(x, y, lw, h, c.LicLetter.ToString(), value, Align.Left, LicenseSize, heavy);
             if (rating.Length > 0) p.Text(x + lw + m.Of(LicenseGap), y, w - lw - m.Of(LicenseGap), h, rating, label, Align.Left, LicenseSize, heavy);
+        }
+
+        /// <summary>License, iRating and the estimated gain as one label. Klasse: one block that starts in the license colour.</summary>
+        void DrawRating(Pen p, Column col, CarInfo c, float x, float y, float w, float h, uint value, uint label, uint second, bool heavy, bool me, bool pits, Func<uint, uint> fade)
+        {
+            bool sr = col.Format.StartsWith("L1");
+            string ir = Fmt.Rating(c.IRating, col.Format.EndsWith("full") ? "full" : "k1");
+            if (c.LicLetter == ' ' && ir.Length == 0) return;
+            var m = p.M;
+            var part = Rating(m, col.Format);
+            if (p.S.LicenseBlock)
+            {
+                p.Block(x, y, w, h, me ? 0x40000000u : 0x1AFFFFFFu);   // dark on your own row: green and red read badly on a light blue
+                if (c.LicLetter != ' ')
+                {
+                    uint color = Fmt.LicenseColor(c.LicLetter);
+                    p.Block(x, y, part.License, h, fade(color));
+                    p.Text(x, y, part.License, h, Fmt.License(c.LicLetter, c.LicSR, sr ? "L1" : "L"), fade(Argb.ContrastText(color)), Align.Center, LicenseSize);
+                }
+            }
+            else if (c.LicLetter != ' ')
+            {
+                float lw = m.Width("D", LicenseSize), from = lw + m.Of(LicenseGap);
+                p.Text(x, y, lw, h, c.LicLetter.ToString(), value, Align.Left, LicenseSize, heavy);
+                if (sr) p.Text(x + from, y, part.License - from, h, Fmt.License(c.LicLetter, c.LicSR, "SR1"), label, Align.Left, LicenseSize, heavy);
+            }
+            float at = x + part.License + m.Of(RatingGap);
+            p.Text(at, y, part.IRating - m.Of(RatingGap), h, ir, second, Align.Right, 1, heavy);
+            at = x + part.License + part.IRating + m.Of(RatingGap);
+            if (part.Gain > 0 && c.IRatingDelta.HasValue) Change(p, at, y, part.Gain - m.Of(RatingGap), h, (int)Math.Round(c.IRatingDelta.Value), "0", me, pits);
         }
 
         /// <summary>

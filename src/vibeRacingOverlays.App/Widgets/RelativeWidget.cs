@@ -44,6 +44,7 @@ namespace vibeRacingOverlays.App.Widgets
             StandingsDefs.NameColumn(180),
             StandingsDefs.LicenseColumn(),
             StandingsDefs.RatingColumn(),
+            StandingsDefs.CombinedColumn(),
             new ColumnDef("pit", "Pit status and flags", "PIT", 38, true, Align.Center).Fit("TOW", 0.85f, 10),
             StandingsDefs.LastLapColumn(false, "1"),
             new ColumnDef("stint", "Laps in stint", "STINT", 32, false, Align.Right).Fit("88"),
@@ -168,6 +169,7 @@ namespace vibeRacingOverlays.App.Widgets
                     dl.Badge(x, y + 3, w, h - 6, Fmt.License(c.LicLetter, c.LicSR, col.Format), small, F(lc), F(Argb.ContrastText(lc), 0.45), 4);
                     break;
                 case "ir": dl.Text(x, y, w, h, Fmt.Rating(c.IRating, col.Format), fs, text, Align.Right); break;
+                case "rating": ClassicCells.Rating(dl, col, c, race, x, y, w, h, fs, text, v => F(v)); break;
                 case "pit":
                     DrawPitStatus(dl, c, x, y, w, h, small, false, race);
                     break;
