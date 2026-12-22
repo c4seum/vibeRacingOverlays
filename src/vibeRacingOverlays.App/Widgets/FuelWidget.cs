@@ -55,6 +55,10 @@ namespace vibeRacingOverlays.App.Widgets
         [Setting("Fuel bar", Group = "Content", PanelOnly = true, Order = 5, Tooltip = "A bar that shows how much of the fuel you need for the rest of the race is in the tank")]
         public bool ShowBar { get; set; } = false;
 
+        // the only setting that lets the app change something in iRacing: off everywhere, also in the Default preset
+        [Setting("Send refuel to iRacing", Group = "Content", Order = 6, Tooltip = "Lets the hotkey \"Send refuel to iRacing\" (Hotkeys menu) set the fuel amount in iRacing's pit menu. It sends the Refuel amount for your average, in whole litres rounded up and at most a full tank, and switches refuelling on. Only when you press the hotkey, sit in the car and this widget is on screen; the widget then shows whether iRacing took it over. Nothing else in iRacing is changed")]
+        public bool SendToPitMenu { get; set; } = false;
+
         /// <summary>The big values: order and on / off.</summary>
         public List<ColumnConfig> Values { get; set; } = ItemList.Complete(null, AvailableValues);
 
@@ -159,7 +163,7 @@ namespace vibeRacingOverlays.App.Widgets
         static DateTime flashUntil;
 
         /// <summary>A short confirmation of a hotkey (custom per lap set, averages reset), shown 2 s in the widget's header.</summary>
-        public static void Flash(string text) { flashText = text; flashUntil = DateTime.UtcNow.AddSeconds(2); }
+        public static void Flash(string text, double seconds = 2) { flashText = text; flashUntil = DateTime.UtcNow.AddSeconds(seconds); }
 
         static string FlashNow { get { return DateTime.UtcNow < flashUntil ? flashText : null; } }
 
@@ -175,6 +179,15 @@ namespace vibeRacingOverlays.App.Widgets
             if (f.AvgPerLap > 0) return f.AvgPerLap;
             if (race && s.UsePreviousSessions && f.PreviousAvgPerLap > 0) { previous = true; return f.PreviousAvgPerLap; }
             return 0;
+        }
+
+        /// <summary>The refuel amount for the average as the widget shows it (taken at the last line crossing); NaN = not known yet.</summary>
+        public static double RefuelAmount(FuelSettings s, FuelInfo fuel, bool race)
+        {
+            var f = fuel.AtLine ?? fuel;
+            bool previous;
+            double avg = Average(s, f, race, out previous);
+            return avg > 0 && f.LapsToGo >= 0 ? f.Refuel(avg, s.Margin) : double.NaN;
         }
 
         double Avg(FuelInfo f) { bool p; return Average(s, f, race, out p); }

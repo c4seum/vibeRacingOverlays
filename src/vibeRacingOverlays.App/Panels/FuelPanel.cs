@@ -81,13 +81,13 @@ namespace vibeRacingOverlays.App.Widgets
 
         HeroCell Hero(string key, FuelInfo live, FuelInfo f, StyleTokens st)
         {
-            double avg = Avg(live), atLine = Avg(f);
+            double avg = Avg(live);
             switch (key)
             {
                 case "level": return new HeroCell { Label = "Fuel", Value = Cut(live.Level), Sample = "188.8" };
                 case "refuel":
-                    bool known = atLine > 0 && f.LapsToGo >= 0;
-                    double refuel = known ? f.Refuel(atLine, s.Margin) : 0;
+                    double refuel = RefuelAmount(s, live, race);   // also what the hotkey sends to iRacing
+                    bool known = !double.IsNaN(refuel);
                     return new HeroCell { Label = "Refuel", Value = known ? Up(refuel) : "-", Sample = "188.8", IsKey = true, Color = !known ? st.Quiet : refuel > 0 ? st.Warn : st.Good };
                 case "race": return new HeroCell { Label = "Race laps", Value = live.LapsToGo >= 0 ? Fmt.Num(live.LapsToGo, "0.0") : "-", Sample = "188.8" };
                 case "pit":
