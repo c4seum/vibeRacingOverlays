@@ -4,7 +4,9 @@ using System.Windows.Threading;
 using vibeRacingOverlays.App.Core;
 using vibeRacingOverlays.App.Widgets;
 using vibeRacingOverlays.Data.Engine;
+using vibeRacingOverlays.Data.IRSdk;
 using vibeRacingOverlays.Data.Model;
+using vibeRacingOverlays.Data.Telemetry;
 
 namespace vibeRacingOverlays.App.Overlay
 {
@@ -214,6 +216,7 @@ namespace vibeRacingOverlays.App.Overlay
                 }
                 else if (w.IsVisible) w.Hide();
             }
+            if (pitFuel.Waiting) FlashPitFuel(pitFuel.Check(snap, FromIRacing(snap), now));
             if (log != null) ZOrderDiag.Write(ZOrderLog, log.ToString());
 
             if (now >= saveAt) SaveNow();
@@ -413,6 +416,7 @@ namespace vibeRacingOverlays.App.Overlay
                     telemetry.ResetFuelAverages();
                     FuelWidget.Flash("Averages reset");
                     break;
+                case HotkeyAction.FuelToPitMenu: SendPitFuel(); break;
             }
         }
 
@@ -423,6 +427,34 @@ namespace vibeRacingOverlays.App.Overlay
             if (snap == null || snap.Fuel == null) return 0;
             bool previous;
             return FuelWidget.Average(fs, snap.Fuel, snap.IsRace, out previous);
+        }
+
+        readonly PitFuelRequest pitFuel = new PitFuelRequest(new IRacingPitFuelSender());
+
+        bool FromIRacing(RaceSnapshot snap) { return telemetry.IRacingConnected && snap != null && snap.Source == IRacingSource.SourceName; }
+
+        /// <summary>
+        /// The refuel amount of the Fuel calculator to iRacing's pit menu. Only from a widget that allows it and is on
+        /// screen: the driver must see what was sent and whether iRacing took it over.
+        /// </summary>
+        void SendPitFuel()
+        {
+            OverlayWindow w;
+            var shown = settings.Widgets.OfType<FuelSettings>().Where(f => windows.TryGetValue(f.Id, out w) && w.IsVisible).ToList();
+            if (shown.Count == 0) return;
+            var fs = shown.FirstOrDefault(f => f.SendToPitMenu);
+            if (fs == null) { FlashPitFuel("Sending is off"); return; }
+            var snap = telemetry.Latest;
+            double refuel = snap != null && snap.Fuel != null ? FuelWidget.RefuelAmount(fs, snap.Fuel, snap.IsRace) : double.NaN;
+            FlashPitFuel(pitFuel.Send(snap, FromIRacing(snap), refuel, DateTime.UtcNow));
+        }
+
+        // longer than the other confirmations: this one changes a pit stop, and it is redrawn at once
+        void FlashPitFuel(string text)
+        {
+            if (text == null) return;
+            FuelWidget.Flash(text, 4);
+            foreach (var w in windows.Values) if (w.Widget is FuelWidget) w.Invalidate();
         }
 
         /// <summary>

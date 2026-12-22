@@ -6,7 +6,7 @@ namespace vibeRacingOverlays.App.Core
         EditLayout, ToggleWidgets, NextLayout, PreviousLayout,
         Layout1, Layout2, Layout3, Layout4,
         Widget1, Widget2, Widget3, Widget4, Widget5,
-        FuelCustomUp, FuelCustomDown, FuelResetAverage, FuelCustomToAverage,
+        FuelCustomUp, FuelCustomDown, FuelResetAverage, FuelCustomToAverage, FuelToPitMenu,
     }
 
     /// <summary>
@@ -62,6 +62,7 @@ namespace vibeRacingOverlays.App.Core
             (HotkeyAction.FuelCustomDown, "Fuel calculator", "Decrease custom"),
             (HotkeyAction.FuelCustomToAverage, "Fuel calculator", "Set custom"),
             (HotkeyAction.FuelResetAverage, "Fuel calculator", "Reset average"),
+            (HotkeyAction.FuelToPitMenu, "Fuel calculator", "Send refuel to iRacing"),
         };
 
         /// <summary>
@@ -110,6 +111,7 @@ namespace vibeRacingOverlays.App.Core
                 case HotkeyAction.FuelCustomDown: return "Custom fuel per lap -0.01 L. From \"average\" it starts at your current average.";
                 case HotkeyAction.FuelCustomToAverage: return "Custom fuel per lap = your current average";
                 case HotkeyAction.FuelResetAverage: return "Start the fuel averages again (after a caution or an incident skewed them)";
+                case HotkeyAction.FuelToPitMenu: return "Sets the fuel amount in iRacing's pit menu to the Refuel amount of the Fuel calculator (whole litres, rounded up). Only works when \"Send refuel to iRacing\" is on in the settings of that widget";
                 default: return null;
             }
         }

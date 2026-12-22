@@ -28,7 +28,8 @@ namespace vibeRacingOverlays.Data.Telemetry
         DateTime nextOpenAttempt = DateTime.MinValue;
         SessionInfo pendingSession;
 
-        public string Name { get { return "iRacing"; } }
+        public const string SourceName = "iRacing";
+        public string Name { get { return SourceName; } }
 
         public bool Connected { get { return sdk.IsOpen && sdk.IsConnected; } }
 
