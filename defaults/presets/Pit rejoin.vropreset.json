@@ -1,0 +1,33 @@
+{
+  "Format": "vibeRacingOverlays.preset",
+  "AppVersion": "1.6.0",
+  "Name": "Pit rejoin",
+  "Widget": {
+    "type": "pitrejoin",
+    "FreeGap": 3,
+    "ShowLine": true,
+    "ShowLoss": true,
+    "Values": [
+      { "Key": "verdict", "Enabled": true },
+      { "Key": "now", "Enabled": true },
+      { "Key": "after", "Enabled": true },
+      { "Key": "loss", "Enabled": true }
+    ],
+    "LaneLoss": 25,
+    "UseMeasured": true,
+    "Refuel": true,
+    "FillRate": 2.5,
+    "Tires": true,
+    "TireTime": 20,
+    "Together": true,
+    "Title": "Pit rejoin",
+    "BackgroundOpacity": 0.9,
+    "RefreshHz": 2,
+    "Show": "InCar",
+    "Font": "Lexend",
+    "TextWeight": "SemiBold",
+    "Style": "Klasse",
+    "SizeMode": "Fit",
+    "TextSize": 15
+  }
+}
