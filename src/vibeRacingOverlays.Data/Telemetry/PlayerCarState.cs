@@ -61,6 +61,8 @@ namespace vibeRacingOverlays.Data.Telemetry
         /// <summary>The pit menu: fuel to add (l) and iRacing's PitSvFlags (0x1..0x8 = tires LF RF LR RR, 0x10 = fuel).</summary>
         public float PitServiceFuel;
         public int PitServiceFlags;
+        /// <summary>The crew is working on the car: a PitServiceFlags box that goes off now is done, one that goes off as this ends isn't.</summary>
+        public bool PitstopActive;
 
         public static PlayerCarState FromFrame(RawFrame f)
         {
@@ -81,7 +83,7 @@ namespace vibeRacingOverlays.Data.Telemetry
                 BrakeBias = maybe("dcBrakeBias"), TractionControl = maybe("dcTractionControl"), TractionControl2 = maybe("dcTractionControl2"),
                 Abs = maybe("dcABS"), AntiRollFront = maybe("dcAntiRollFront"), AntiRollRear = maybe("dcAntiRollRear"),
                 EngineMap = maybe("dcEnginePower"), FuelMixture = maybe("dcFuelMixture"), ThrottleShape = maybe("dcThrottleShape"),
-                PitServiceFuel = f.Float("PitSvFuel"), PitServiceFlags = f.Int("PitSvFlags"),
+                PitServiceFuel = f.Float("PitSvFuel"), PitServiceFlags = f.Int("PitSvFlags"), PitstopActive = f.Bool("PitstopActive"),
             };
             string[] corner = { "LF", "RF", "LR", "RR" };
             for (int i = 0; i < 4; i++)

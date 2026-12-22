@@ -1,0 +1,28 @@
+{
+  "Format": "vibeRacingOverlays.preset",
+  "AppVersion": "1.0.0",
+  "Id": "b7c41e93",
+  "Name": "Tires",
+  "Widget": {
+    "type": "tires",
+    "TypeName": "Tires",
+    "Zones": false,
+    "Values": [
+      { "Key": "temp", "Enabled": true, "Width": 0, "Format": "C" },
+      { "Key": "tread", "Enabled": true, "Width": 0, "Format": null },
+      { "Key": "laps", "Enabled": true, "Width": 0, "Format": null }
+    ],
+    "HotAbove": 110,
+    "ColdBelow": 50,
+    "LowTread": 50,
+    "Title": "Tires",
+    "Style": "Klasse",
+    "SizeMode": "Fit",
+    "TextSize": 15,
+    "BackgroundOpacity": 0.9,
+    "RefreshHz": 2,
+    "Show": "InCar",
+    "Font": "Lexend",
+    "TextWeight": "SemiBold"
+  }
+}
