@@ -14,42 +14,52 @@ namespace vibeRacingOverlays.App.Core
     {
         public const string StartLayoutName = "Get started";
 
-        static List<WidgetSettings> presets;
+        static List<WidgetSettings> presets, classic;
 
         static List<WidgetSettings> BuiltInPresets
         {
-            get
+            get { return presets ?? (presets = Read("defaults/presets")); }
+        }
+
+        /// <summary>The Default presets of version 1.5: what a widget in the Classic style is reset to.</summary>
+        static List<WidgetSettings> ClassicPresets { get { return classic ?? (classic = Read("defaults/classic")); } }
+
+        static List<WidgetSettings> Read(string folder)
+        {
+            var list = new List<WidgetSettings>();
+            var asm = typeof(Defaults).Assembly;
+            foreach (var name in asm.GetManifestResourceNames().Where(n => n.Replace('\\', '/').StartsWith(folder + "/")))
             {
-                if (presets != null) return presets;
-                var list = new List<WidgetSettings>();
-                var asm = typeof(Defaults).Assembly;
-                foreach (var name in asm.GetManifestResourceNames().Where(n => n.StartsWith("defaults/")))
+                try
                 {
-                    try
-                    {
-                        string text;
-                        using (var s = asm.GetManifestResourceStream(name))
-                        using (var r = new StreamReader(s)) text = r.ReadToEnd();
-                        var root = JsonNode.Parse(text) as JsonObject;
-                        string format = (string)root?["Format"];
-                        if (format != Exchange.PresetFormat && format != Exchange.WidgetFormat) continue;
-                        var w = AppSettings.ParseDefaults<WidgetSettings>(root["Widget"]?.ToJsonString() ?? "null");
-                        if (w != null && !list.Any(x => x.GetType() == w.GetType())) list.Add(w);
-                    }
-                    catch (Exception ex) { AppSettings.LogError("Built-in default " + name + " could not be read: " + ex.Message); }
+                    string text;
+                    using (var s = asm.GetManifestResourceStream(name))
+                    using (var r = new StreamReader(s)) text = r.ReadToEnd();
+                    var root = JsonNode.Parse(text) as JsonObject;
+                    string format = (string)root?["Format"];
+                    if (format != Exchange.PresetFormat && format != Exchange.WidgetFormat) continue;
+                    var w = AppSettings.ParseDefaults<WidgetSettings>(root["Widget"]?.ToJsonString() ?? "null");
+                    if (w != null && !list.Any(x => x.GetType() == w.GetType())) list.Add(w);
                 }
-                foreach (var e in Widgets.Widget.Catalog)
-                    if (!list.Any(p => p.GetType() == e.Make().GetType())) list.Add(e.Make());
-                foreach (var w in list) { w.PresetId = null; w.Title = w.TypeName; }
-                presets = list;
-                return list;
+                catch (Exception ex) { AppSettings.LogError("Built-in default " + name + " could not be read: " + ex.Message); }
             }
+            foreach (var e in Widgets.Widget.Catalog)
+                if (!list.Any(p => p.GetType() == e.Make().GetType())) list.Add(e.Make());
+            foreach (var w in list) { w.PresetId = null; w.Title = w.TypeName; }
+            return list;
         }
 
         /// <summary>A fresh copy of the built-in Default preset of a widget type.</summary>
         public static WidgetSettings Preset(Type type)
         {
             var p = BuiltInPresets.FirstOrDefault(x => x.GetType() == type);
+            return p != null ? AppSettings.CloneWidget(p) : (WidgetSettings)Activator.CreateInstance(type);
+        }
+
+        /// <summary>A fresh copy of the Classic defaults of a widget type.</summary>
+        public static WidgetSettings ClassicPreset(Type type)
+        {
+            var p = ClassicPresets.FirstOrDefault(x => x.GetType() == type);
             return p != null ? AppSettings.CloneWidget(p) : (WidgetSettings)Activator.CreateInstance(type);
         }
 

@@ -46,7 +46,7 @@ namespace vibeRacingOverlays.App.Widgets
         }
 
         // track and air temperature and humidity are told apart by an icon instead of a word ("Air 21.3°C", "55% RH" was the old look)
-        static string IconOf(string key) { return key == "tracktemp" ? Icons.Track : key == "airtemp" ? Icons.Air : key == "humidity" ? Icons.Humidity : null; }
+        internal static string IconOf(string key) { return key == "tracktemp" ? Icons.Track : key == "airtemp" ? Icons.Air : key == "humidity" ? Icons.Humidity : null; }
         const uint IconColor = 0xFFB4B4B4;
 
         /// <summary>

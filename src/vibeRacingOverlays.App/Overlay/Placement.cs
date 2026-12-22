@@ -17,6 +17,14 @@ namespace vibeRacingOverlays.App.Overlay
             public override string ToString() { return Label + "  (" + Bounds.Width + "x" + Bounds.Height + ")"; }
         }
 
+        /// <summary>The biggest a widget can get: all screens together (Windows cuts off a bigger window).</summary>
+        public static void MaxSize(out int width, out int height)
+        {
+            var all = Monitors();
+            width = all.Max(m => m.Bounds.Right) - all.Min(m => m.Bounds.Left);
+            height = all.Max(m => m.Bounds.Bottom) - all.Min(m => m.Bounds.Top);
+        }
+
         /// <summary>All monitors from left to right.</summary>
         public static List<Monitor> Monitors()
         {
@@ -77,6 +85,31 @@ namespace vibeRacingOverlays.App.Overlay
             if (mode == 0) return pos - lo;
             if (mode == 2) return hi - size - pos;
             return pos - Math.Round(lo + (hi - lo - size) / 2);
+        }
+
+        /// <summary>
+        /// Resizing: only the dragged edges move, to the same targets as when a widget is moved, or to the width or
+        /// height of a widget next to it (that is where its edge is aligned).
+        /// </summary>
+        public static void SnapEdges(ref Native.RECT r, bool left, bool top, bool right, bool bottom, Native.RECT screen, IEnumerable<Native.RECT> others, int distance, int margin)
+        {
+            var xs = new List<int> { screen.Left + margin, screen.Right - margin };
+            var ys = new List<int> { screen.Top + margin, screen.Bottom - margin };
+            foreach (var o in others)
+            {
+                if (r.Top < o.Bottom + margin + distance && r.Bottom > o.Top - margin - distance) { xs.Add(o.Left); xs.Add(o.Right); xs.Add(o.Left - margin); xs.Add(o.Right + margin); }
+                if (r.Left < o.Right + margin + distance && r.Right > o.Left - margin - distance) { ys.Add(o.Top); ys.Add(o.Bottom); ys.Add(o.Top - margin); ys.Add(o.Bottom + margin); }
+            }
+            int Near(List<int> targets, int v)
+            {
+                int best = v, d = distance + 1;
+                foreach (int t in targets) if (Math.Abs(t - v) < d) { best = t; d = Math.Abs(t - v); }
+                return best;
+            }
+            if (left) r.Left = Near(xs, r.Left);
+            if (right) r.Right = Near(xs, r.Right);
+            if (top) r.Top = Near(ys, r.Top);
+            if (bottom) r.Bottom = Near(ys, r.Bottom);
         }
 
         /// <summary>

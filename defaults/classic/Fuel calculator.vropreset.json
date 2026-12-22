@@ -1,0 +1,76 @@
+{
+  "Format": "vibeRacingOverlays.preset",
+  "AppVersion": "1.0.0",
+  "Id": "dfb845d5",
+  "Name": "Fuel calculator",
+  "Widget": {
+    "type": "fuel",
+    "TypeName": "Fuel calculator",
+    "Layout": "Table",
+    "Margin": 1,
+    "UsePreviousSessions": true,
+    "CustomPerLap": 3,
+    "Clock": "SimTime",
+    "LastNLaps": 5,
+    "EstimateRows": [
+      {
+        "Key": "avg",
+        "Enabled": true,
+        "Width": 0,
+        "Format": null
+      },
+      {
+        "Key": "custom",
+        "Enabled": true,
+        "Width": 0,
+        "Format": null
+      },
+      {
+        "Key": "last",
+        "Enabled": true,
+        "Width": 0,
+        "Format": null
+      },
+      {
+        "Key": "lastn",
+        "Enabled": false,
+        "Width": 0,
+        "Format": null
+      },
+      {
+        "Key": "stint",
+        "Enabled": false,
+        "Width": 0,
+        "Format": null
+      }
+    ],
+    "Stops": "Column",
+    "FontSize": 30,
+    "BackgroundColor": "#FF2B2B2B",
+    "HeaderColor": "#FF1C1C1C",
+    "RowColor": "#FF1E1E1E",
+    "RowAltColor": "#FF282828",
+    "AvgColor": "#FF8FA8F0",
+    "LastColor": "#FFF0C36A",
+    "CustomColor": "#FF7ED67E",
+    "LastNColor": "#FFD99AF0",
+    "StintColor": "#FF6FD3D8",
+    "Id": "bf9591db",
+    "Title": "Fuel calculator",
+    "Enabled": true,
+    "X": 0,
+    "Y": 1265,
+    "Screen": "Middle",
+    "Anchor": "BottomLeft",
+    "OffsetX": 0,
+    "OffsetY": 0,
+    "Locked": false,
+    "PresetId": null,
+    "Scale": 1.2,
+    "BackgroundOpacity": 0.8,
+    "RefreshHz": 60,
+    "Show": "InCar",
+    "Font": "TitilliumWeb",
+    "TextWeight": "Regular"
+  }
+}

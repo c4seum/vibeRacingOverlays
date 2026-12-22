@@ -6,8 +6,17 @@ Versions: the last digit is for fixes only, the middle digit for new features.
 
 ## [Unreleased]
 
+### Added
+- **Two new widget styles, Klasse and Focus**, for the Standings, Relative and Fuel calculator (Text & size > Style). Klasse: class, position and states in blocks of colour. Focus: one key figure stands out, the rest is quiet. New widgets and fresh installs start in Klasse with the font Lexend. **Your existing widgets keep their look** (style "Classic") until you change it; going back brings your old font and sizes back.
+- **Copy a layout in a new style** (Layout menu > Copy '...' in the style): try Klasse or Focus with all your widgets, your own layout stays as it is.
+- Klasse and Focus: **what you switch on decides the size**. No more row height, column spacing, name width or scale. *Fit to content*: choose a text size and the widget is as big as that needs. *Own size*: choose width and height in pixels, or drag an edge or corner in Edit layout, and the content fills it neatly. It never gets smaller than what you switched on needs, and nothing disappears.
+- Dragging an edge snaps to the screen and to other widgets (Shift: no snapping, Ctrl or *Keep proportions*: width and height together).
+- Fuel calculator (Klasse and Focus): choose and order the **big values** and the **columns**, and a **fuel bar** that shows how much of what you need for the race is in the tank.
+- Relative: column **Laps ahead / behind you** (+1L, -1L), so a lapped car isn't only recognizable by its colour. Off in your widgets, on in the Default preset.
+
 ### Changed
 - **Softer text in all widgets**, also your existing ones: letters are no longer forced to the pixel grid, which made them look sharp and uneven. Sizes and positions stay the same.
+- New **Default presets**: Klasse, Lexend. Your existing widgets stay as they are; "Reset" keeps a widget's style and goes back to the defaults of that style.
 
 ## [1.5.0] - 2026-10-27
 

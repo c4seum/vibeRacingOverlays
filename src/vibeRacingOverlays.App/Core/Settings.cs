@@ -16,6 +16,8 @@ namespace vibeRacingOverlays.App.Core
         public bool IsColor;
         public int Order;
         public string Tooltip;
+        /// <summary>Only for widgets in the Classic style, or only for the other styles (Panels\): the editor leaves it out for the rest.</summary>
+        public bool ClassicOnly, PanelOnly;
         public SettingAttribute(string label) { Label = label; }
     }
 
@@ -57,8 +59,63 @@ namespace vibeRacingOverlays.App.Core
         /// <summary>Preset last loaded into / saved from this widget (null = none).</summary>
         public string PresetId { get; set; }
 
-        [Setting("Scale", Group = "Text & size", Min = 0.5, Max = 3, Step = 0.05, Order = 90, Tooltip = "Makes the whole widget bigger or smaller (also with the mouse wheel in edit layout mode).")]
+        [Setting("Scale", Group = "Text & size", ClassicOnly = true, Min = 0.5, Max = 3, Step = 0.05, Order = 90, Tooltip = "Makes the whole widget bigger or smaller (also with the mouse wheel in edit layout mode).")]
         public double Scale { get; set; } = 1.0;
+
+        // Classic: the look and the drawing code of every widget made before the styles; an older file has no Style, so it stays Classic
+        [Setting("Style", Group = "Text & size", Order = 0, Tooltip = "Klasse: class, position and states in blocks of colour. Focus: one key figure stands out, the rest is quiet. In both, the content decides the size. Classic: the look up to version 1.5, with its own font size, row height and column spacing")]
+        public Panels.WidgetStyle Style { get; set; } = Panels.WidgetStyle.Classic;
+
+        [Setting("Size", Group = "Text & size", PanelOnly = true, Order = 10, Tooltip = "Fit to content: the widget is as big as what you switched on needs at the text size you choose. Own size: you choose width and height (also by dragging an edge in Edit layout) and the content fills it")]
+        public Panels.SizeMode SizeMode { get; set; } = Panels.SizeMode.Fit;
+
+        /// <summary>Text size in screen pixels (Fit to content).</summary>
+        [Setting("Text size (px)", Group = "Text & size", PanelOnly = true, Min = 11, Max = 40, Step = 0.5, Order = 11, Tooltip = "Everything follows the text size: rows, columns and headers (also with the mouse wheel in Edit layout)")]
+        public double TextSize { get; set; } = 15;
+
+        /// <summary>The box in screen pixels (Own size); 0 = not chosen yet. The content can make it bigger, never smaller.</summary>
+        [Setting("Width (px)", Group = "Text & size", PanelOnly = true, Min = 60, Max = 2560, Order = 12, Tooltip = "Width of the widget in screen pixels. It never gets smaller than the content you switched on needs")]
+        public int Width { get; set; }
+        [Setting("Height (px)", Group = "Text & size", PanelOnly = true, Min = 30, Max = 1440, Order = 13, Tooltip = "Height of the widget in screen pixels. It never gets smaller than the content you switched on needs")]
+        public int Height { get; set; }
+        [Setting("Keep proportions", Group = "Text & size", PanelOnly = true, Order = 14, Tooltip = "Width and height change together (while dragging you can also hold Ctrl)")]
+        public bool KeepProportions { get; set; }
+
+        /// <summary>Font and weight from before a Classic widget got another style, for going back.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public Rendering.WidgetFont? ClassicFont { get; set; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public Rendering.TextWeight? ClassicWeight { get; set; }
+
+        /// <summary>Only the widget types from before the styles have a Classic look; a new type says false (WIDGET-STYLE.md).</summary>
+        [JsonIgnore] public virtual bool HasClassic { get { return true; } }
+        [JsonIgnore] public bool IsClassic { get { return Style == Panels.WidgetStyle.Classic && HasClassic; } }
+        /// <summary>Text size of the rows in Classic, before Scale.</summary>
+        [JsonIgnore] public virtual double ClassicTextSize { get { return 15; } }
+
+        /// <summary>
+        /// Changes the style. From Classic the text keeps about its size on screen and gets the font the styles are made
+        /// for; what the widget shows and where it is stay the same. Back to Classic: its own font and size again.
+        /// </summary>
+        /// <param name="px">Windows scale of the widget's screen (Classic counts in units of 100 %).</param>
+        public virtual void SetStyle(Panels.WidgetStyle style, double px = 1)
+        {
+            if (style == Style) return;
+            if (IsClassic)
+            {
+                ClassicFont = Font;
+                ClassicWeight = TextWeight;
+                Font = Rendering.WidgetFont.Lexend;
+                TextWeight = Rendering.TextWeight.SemiBold;
+                TextSize = Math.Max(11, Math.Min(40, Math.Round(ClassicTextSize * Scale * px)));
+            }
+            else if (style == Panels.WidgetStyle.Classic)
+            {
+                if (ClassicFont.HasValue) Font = ClassicFont.Value;
+                if (ClassicWeight.HasValue) TextWeight = ClassicWeight.Value;
+                ClassicFont = null;
+                ClassicWeight = null;
+            }
+            Style = style;
+        }
 
         [Setting("Background opacity", Group = "Colors", Min = 0, Max = 1, Step = 0.05, Order = 0, Tooltip = "How much of the game shows through the widget background: 1 is solid, 0 is fully see-through")]
         public double BackgroundOpacity { get; set; } = 0.9;
@@ -178,6 +235,18 @@ namespace vibeRacingOverlays.App.Core
         {
             var p = DefaultPreset(type);
             return p != null ? CloneWidget(p.Settings) : Core.Defaults.Preset(type);
+        }
+
+        /// <summary>
+        /// The defaults for a widget in this style, for the reset buttons: a reset never changes the style. Classic
+        /// widgets go back to the Classic defaults (those of 1.5), not to the Default preset of the new styles.
+        /// </summary>
+        public WidgetSettings DefaultsFor(Type type, Panels.WidgetStyle style)
+        {
+            var w = style == Panels.WidgetStyle.Classic ? Core.Defaults.ClassicPreset(type) : DefaultsFor(type);
+            NormalizeWidget(w);
+            w.Style = style;
+            return w;
         }
 
         /// <summary>A new widget of this type, made from its Default preset, in the centre of the main screen.</summary>

@@ -87,7 +87,11 @@ namespace vibeRacingOverlays.App.UI
         readonly Button layoutButton = new Button { Style = Ui.Style("GhostButton"), Margin = new Thickness(0) };
         WpfRenderer renderer;
         WidgetSettings ws;
+        Widget widget;
         bool sideBySide;
+
+        /// <summary>After each drawing: the size of the widget with this content (null: Classic).</summary>
+        public event Action<WidgetSettings, Panels.PanelSize> Measured;
         StackPanel infoRow;
         DockPanel topPanel;
 
@@ -178,7 +182,11 @@ namespace vibeRacingOverlays.App.UI
             bool hasData = snap != null && snap.Connected && (src != PreviewSource.Live || data.LiveAvailable);
             if (hasData)
             {
-                try { Widget.Create(ws).Paint(dl, snap); } catch { dl.Clear(); }
+                // one widget as long as the same settings are shown: it remembers its widest texts
+                if (widget == null || widget.Settings != ws) widget = Widget.Create(ws);
+                widget.Px = (float)VisualTreeHelper.GetDpi(this).PixelsPerDip;
+                try { widget.Paint(dl, snap); } catch { dl.Clear(); }
+                if (Measured != null) Measured(ws, widget.Size);
             }
 
             string layout = !hasData ? "" : (snap.Classes.Count > 1 ? "Multiclass (" + snap.Classes.Count + " classes)" : "Single class") + (snap.IsRace ? ", race" : ", " + (snap.SessionType ?? "practice").ToLowerInvariant());
@@ -203,9 +211,10 @@ namespace vibeRacingOverlays.App.UI
                     if (c != surface && c.Visibility == Visibility.Visible) used += c.ActualHeight + c.Margin.Top + c.Margin.Bottom;
             double avail = Math.Max(100, ActualWidth - Padding.Left - Padding.Right - Pad * 2);
             double maxH = sideBySide ? Math.Max(60, ActualHeight - used) : MaxPreviewHeight;
-            double scale = Math.Min(ws.Scale, Math.Min(avail / dl.Width, maxH / dl.Height));
+            double own = ws.IsClassic ? ws.Scale : 1 / VisualTreeHelper.GetDpi(this).PixelsPerDip;
+            double scale = Math.Min(own, Math.Min(avail / dl.Width, maxH / dl.Height));
             double w = dl.Width * scale + Pad * 2, h = dl.Height * scale + Pad * 2;
-            info.Text = layout + "   " + (int)Math.Round(scale * 100) + "%";
+            info.Text = layout + "   " + (int)Math.Round(scale / (ws.IsClassic ? 1 : own) * 100) + "%";
             surface.Width = w; surface.Height = h;
             surface.HorizontalAlignment = HorizontalAlignment.Center;
             renderer.SetDpi(VisualTreeHelper.GetDpi(this).PixelsPerDip, scale);

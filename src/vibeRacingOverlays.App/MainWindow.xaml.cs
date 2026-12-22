@@ -69,7 +69,7 @@ namespace vibeRacingOverlays.App
             };
 
             // dragged, scaled or renamed: the position panel follows
-            overlays.WidgetChanged += ws => { if (ws == Selected) position.Refresh(); };
+            overlays.WidgetChanged += ws => { if (ws == Selected) { position.Refresh(); SettingsPanel.SizeChanged(ws); } };
             // clicking a widget on screen in edit layout mode selects it
             overlays.WidgetGrabbed += ws =>
             {
@@ -125,6 +125,7 @@ namespace vibeRacingOverlays.App
             SettingsPanel.App = settings;
             previewData = new PreviewData(telemetry);
             preview = new PreviewPanel(previewData, settings);
+            preview.Measured += SettingsPanel.SetMeasured;
             PreviewHost.Content = preview;
             position = new PositionPanel(settings, overlays);
             PositionHost.Content = position;
@@ -446,6 +447,8 @@ namespace vibeRacingOverlays.App
             m.Items.Add(Tip(Sub("New layout from preset", SortedLayoutPresets().Select(p => Item(p.Name + (p.IsBuiltIn ? "  (built-in)" : ""), () => NewLayout(p)))), "A new layout made from a layout preset (a preset never overwrites a layout you work with)"));
             m.Items.Add(Item("Rename '" + l.Name + "'...", RenameLayout, true, "Give the active layout another name"));
             m.Items.Add(Item("Duplicate '" + l.Name + "'", DuplicateLayout, true, "A copy of the active layout with all its widgets"));
+            m.Items.Add(Tip(Sub("Copy '" + l.Name + "' in the style", new[] { Panels.WidgetStyle.Klasse, Panels.WidgetStyle.Focus }.Select(st => Item(st.ToString(), () => DuplicateLayout(st)))),
+                "A copy of the active layout with all its widgets in another style; this layout stays as it is"));
             m.Items.Add(Item("Delete '" + l.Name + "'", DeleteLayout, settings.Layouts.Count > 1, settings.Layouts.Count > 1 ? null : "The last layout can't be deleted"));
             m.Items.Add(new Separator());
             m.Items.Add(Item("Save as preset...", SaveLayoutAsPreset, true, "Store the active layout (widgets, positions, settings) as a new layout preset"));
@@ -522,11 +525,18 @@ namespace vibeRacingOverlays.App
         }
 
         /// <summary>A copy of the active layout with all its widgets (new ids, so both can be changed on their own); it becomes active.</summary>
-        void DuplicateLayout()
+        void DuplicateLayout() { DuplicateLayout(null); }
+
+        /// <param name="style">The style of the widgets in the copy; null = as they are.</param>
+        void DuplicateLayout(Panels.WidgetStyle? style)
         {
             var src = settings.ActiveLayout;
-            var l = new LayoutConfig { Name = UniqueLayoutName(src.Name + " (copy)"), PresetId = src.PresetId, Widgets = AppSettings.CloneList(src.Widgets) };
-            foreach (var w in l.Widgets) w.Id = Defaults.NewId();
+            var l = new LayoutConfig { Name = UniqueLayoutName(src.Name + (style.HasValue ? " (" + style + ")" : " (copy)")), PresetId = src.PresetId, Widgets = AppSettings.CloneList(src.Widgets) };
+            foreach (var w in l.Widgets)
+            {
+                w.Id = Defaults.NewId();
+                if (style.HasValue) w.SetStyle(style.Value, VisualTreeHelper.GetDpi(this).PixelsPerDip);
+            }
             settings.Layouts.Insert(settings.Layouts.IndexOf(src) + 1, l);
             overlays.SwitchLayout(l.Id);
             overlays.SaveNow();

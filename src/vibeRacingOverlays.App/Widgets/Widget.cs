@@ -97,6 +97,34 @@ namespace vibeRacingOverlays.App.Widgets
         IReadOnlyList<ColumnDef> AvailableHeader { get; }
     }
 
+    /// <summary>A list of items the user orders and switches on and off, shown in the settings card of its group.</summary>
+    public sealed class ItemList
+    {
+        public readonly string Group, Hint;
+        public readonly IReadOnlyList<ColumnDef> Defs;
+        public readonly Func<List<ColumnConfig>> Get;
+        public readonly Action<List<ColumnConfig>> Set;
+
+        public ItemList(string group, string hint, IReadOnlyList<ColumnDef> defs, Func<List<ColumnConfig>> get, Action<List<ColumnConfig>> set)
+        {
+            Group = group; Hint = hint; Defs = defs; Get = get; Set = set;
+        }
+
+        /// <summary>Every item once, in the user's order; items of a newer version go at the end.</summary>
+        public static List<ColumnConfig> Complete(List<ColumnConfig> saved, IReadOnlyList<ColumnDef> defs)
+        {
+            var list = (saved ?? new List<ColumnConfig>()).Where(r => r != null && defs.Any(d => d.Key == r.Key)).GroupBy(r => r.Key).Select(g => g.First()).ToList();
+            foreach (var d in defs) if (!list.Any(r => r.Key == d.Key)) list.Add(new ColumnConfig { Key = d.Key, Enabled = d.DefaultOn });
+            return list;
+        }
+    }
+
+    /// <summary>Widgets with lists of their own next to the columns and header items (the Fuel calculator).</summary>
+    public interface IItemLists
+    {
+        IReadOnlyList<ItemList> ItemLists { get; }
+    }
+
     public interface ITableSettings
     {
         List<ColumnConfig> Columns { get; set; }
@@ -143,14 +171,39 @@ namespace vibeRacingOverlays.App.Widgets
         public WidgetSettings Settings { get; private set; }
         protected Widget(WidgetSettings s) { Settings = s; }
 
-        /// <summary>Draws the overlay at scale 1. Sets list.Width/Height.</summary>
-        public abstract void Draw(DisplayList list, RaceSnapshot snap);
+        /// <summary>The Classic look, at scale 1. Sets list.Width/Height. Types without one (HasClassic) only have Plans.</summary>
+        public virtual void Draw(DisplayList list, RaceSnapshot snap) { }
+
+        /// <summary>
+        /// The widget in the styles of Panels\ (Klasse, Focus): what it shows, as blocks below each other. More than one
+        /// arrangement of the same content is allowed: the first is for Fit to content, an own size takes the one that
+        /// gets the biggest text. See WIDGET-STYLE.md.
+        /// </summary>
+        protected abstract IReadOnlyList<Panels.Stack> Plans(Panels.PanelContext ctx);
+
+        /// <summary>Windows scale of the screen the widget is on (1 = 100 %).</summary>
+        public float Px = 1;
+        /// <summary>The size of the last drawing in screen pixels; null for Classic.</summary>
+        public Panels.PanelSize Size { get; private set; }
+        readonly Panels.WidthMemory memory = new Panels.WidthMemory();
 
         /// <summary>Draws in the widget's own font: column widths are measured and the text is drawn in it.</summary>
-        public void Paint(DisplayList list, RaceSnapshot snap)
+        public void Paint(DisplayList list, RaceSnapshot snap) { Paint(list, snap, FontCatalog.Key(Settings.Font, Settings.TextWeight)); }
+
+        /// <summary>The same in any font, also one that isn't in the list (font samples).</summary>
+        public void Paint(DisplayList list, RaceSnapshot snap, string font)
         {
-            string font = FontCatalog.Key(Settings.Font, Settings.TextWeight);
-            using (TextMeasure.Use(font)) Draw(list, snap);
+            using (TextMeasure.Use(font))
+            {
+                if (Settings.IsClassic) { Size = null; Draw(list, snap); }
+                else
+                {
+                    memory.Begin(string.Join("|", snap.TrackName, snap.SessionName, snap.Classes.Count, font, Settings.Style));
+                    var ctx = new Panels.PanelContext { Style = Panels.StyleTokens.For(Settings.Style), Snap = snap, Memory = memory };
+                    var plans = Plans(ctx);
+                    Size = Panels.PanelLayout.Draw(list, Settings, ctx, plans, Px);
+                }
+            }
             list.Font = font;
         }
 

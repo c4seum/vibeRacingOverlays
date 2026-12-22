@@ -22,6 +22,7 @@ Command-line options for design and debugging:
 
 - `vibeRacingOverlays.exe --snapshot <folder>`: renders every widget to PNG with the demo race and demo practice (single class and multiclass; practice files end in `_pq`), plus your saved widgets and a narrow-columns test.
 - `--snapshot <folder> --live`: the same, with live iRacing data.
+- `--layout-check <file>`: draws every widget type in Klasse and Focus at about 30 sizes per combination of content, font, Windows scale and demo session (16,000 drawings, about 20 seconds) and reports overlapping, cut off or too small text, and content that differs per size. Exit code 0 = nothing found. Run it after every change to a widget or to `Panels/`.
 - `--settings-dir <folder>`: use another settings folder (with its own `backups` and `errors.log`). UI tests always run like this on a copy of the settings, so they never touch the real `settings.json`.
 - `--dump <file>`: writes raw iRacing values (per car) to a text file.
 - `--font-samples <png> [font ...]`: one sheet with the Relative and Fuel calculator (Default presets, demo multiclass race) in each font, as the overlays draw them. Put `!` before a font name to see it without pixel snapping. `--text-mode ideal|display` lays out and draws the text in one mode (to compare; the overlays lay text out in Ideal mode and draw in Display mode, grayscale).
@@ -79,7 +80,9 @@ src/vibeRacingOverlays.Data      no UI
                           TelemetryService: background thread + source switching
   Model/                  RaceSnapshot, CarInfo, FuelInfo
 src/vibeRacingOverlays.App       WPF
-  Widgets/                Standings, Relative, Fuel (settings class + Draw)
+  Widgets/                Standings, Relative, Fuel (settings class + Draw, the Classic look)
+  Panels/                 the styles Klasse and Focus: StyleTokens (the style table), PanelLayout (size from content),
+                          blocks (header, table, big values, bar), CarCells (all car columns), one XxxPanel per widget
   Rendering/              DisplayList, WpfRenderer, preview renderer, formatting
   Overlay/                OverlayWindow (transparent/topmost/click-through), OverlayManager (hotkeys, layouts, saving),
                           Placement (anchor + screen + offsets <-> pixel position, snapping via WM_MOVING; all in screen pixels)
@@ -94,10 +97,12 @@ src/vibeRacingOverlays.Setup     per-user installer (.NET Framework 4.8), app em
 
 ## Adding a widget
 
+**Read [WIDGET-STYLE.md](WIDGET-STYLE.md) first**: the lookup tables for colours, sizes and building blocks, a complete example of a new widget and a checklist. In short:
+
 1. Create `XxxSettings : WidgetSettings` with `[Setting]` properties. The editor UI, the reset buttons and presets are generated from them, with the standard row height. Custom editors go through `Ui.Row` (or `Ui.ListRow`) too, so all rows in a block stay the same height.
    - Column lists: implement `ITableSettings` with `ColumnDef`s; `ColumnDef.Fit(sample)` gives a column its fixed width (widest content per format; only the name uses `UserWidth()`), `ColumnDef.WithFormats(default, (key, example)...)` adds a format drop-down per column (the label is an example of the result, like "1:35.764"). Header item lists work the same via `IHeaderItems`.
    - Settings that differ per session type: put them in a profile object and implement `ISessionProfiles` (the editor shows the P&Q / Race switch and edits that profile; the rest of the widget's settings stay shared), plus `INormalizable` for migrations after loading. See `StandingsSettings`.
-2. Create `XxxWidget : Widget` and implement `Draw(DisplayList, RaceSnapshot)`. Text is drawn with equal-width digits (`TabularText`), so numbers in a column line up; measure texts for flowing layouts with `DisplayList.Measure`.
+2. Create `XxxWidget : Widget` and implement `Plans(PanelContext)`: what it shows, as blocks. `PanelLayout` finds the size and draws them, in both styles. (`Draw(DisplayList, RaceSnapshot)` is the Classic look; new types have none: `HasClassic` = false.) Text is drawn with equal-width digits (`TabularText`), so numbers in a column line up.
 3. Register both in `Widget.Create`, in `Widget.Catalog`, and with `[JsonDerivedType]` on `WidgetSettings`. A Default preset for the new type is created automatically (from its preset file in `app/defaults/presets`, else the code defaults). Add that preset file to give the type its recommended settings.
 
 ## Changing a widget (new options, new look) without changing what users have
@@ -107,6 +112,7 @@ Rule: an update never changes how existing widgets, widget presets, layout prese
 This works with the existing loading code:
 
 - **A new setting**: a value missing from a saved widget gets the property's initializer. So give the property the value that **keeps the old behaviour** (`public bool ShowX { get; set; } = false;`, or the old fixed value when something becomes adjustable), and put the **recommended** value in the type's Default preset file in `app/defaults/presets/*.vropreset.json`. Fresh installs, "Get started" and new widgets start from the Default preset, and Default presets are refreshed from these files on every start.
+- **Styles**: a file without `Style` is `Classic`, drawn by the old `Draw` code. Leave that code alone, so it keeps its look; new things go into `Panels/` (and, when simple, a cell in Classic that is off by default). `defaults/classic` holds the 1.5 defaults for resetting a Classic widget: don't change them. To check Classic after a change: `--snapshot` with a copy of old settings in the old and the new build must give the same images.
 - **A new column or header item**: give its `ColumnDef` `DefaultOn = false` (existing lists get it switched off), and add it switched on to the Default preset file if it should be on for new users. New entries are added at the end of existing lists for now; inserting them next to a logical neighbour is still to be built.
 - **A renamed setting, or one whose meaning changes**: never let it fall back silently. Keep the old property readable (nullable, `[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]`) and convert it in `Normalize()` (`INormalizable`), like the legacy properties of `StandingsSettings`.
 - **Something every existing user should get anyway** (a real improvement or a fix): write it as a migration in `Normalize()`, with a comment saying why, and list it under *Changed* in the changelog.

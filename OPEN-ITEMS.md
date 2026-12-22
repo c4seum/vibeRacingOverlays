@@ -19,6 +19,7 @@ Ideas, suggestions and checks that are still open (state of 2026-12-22, after v1
 - **GitHub Actions**: the release action still runs on Node 20 (only a warning for now); update when a newer major version exists.
 
 ## To test in iRacing / with the wheel
+- **Klasse and Focus**: readable at a glance while driving, FPS with all three widgets, dragging edges and corners with the mouse, 125 % and 150 % Windows scale on a real screen.
 - **Soft text** in the sim, on the triple screens.
 - **Wheel buttons**: short press, hold and repeat on a real button.
 - **`--zorder-log`** in iRacing's display modes (full screen, windowed, borderless): do the widgets stay on top?

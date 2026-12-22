@@ -205,36 +205,7 @@ namespace vibeRacingOverlays.App.UI
             return b;
         }
 
-        /// <summary>◀ [value] ▶: the buttons and Up/Down change it by 1 (Shift: 10); typing applies on Enter / leaving the field.</summary>
-        FrameworkElement Stepper(Func<double> get, Action<double> set)
-        {
-            var box = new TextBox { Width = 80, HorizontalContentAlignment = HorizontalAlignment.Center };
-            Action<int> step = dir => set(Math.Round(get()) + dir * ((Keyboard.Modifiers & ModifierKeys.Shift) != 0 ? 10 : 1));
-            Action commit = () =>
-            {
-                double v;
-                if (double.TryParse(box.Text.Replace(',', '.'), NumberStyles.Float, Inv, out v) && Math.Round(v) != Math.Round(get())) set(Math.Round(v));
-                else Refresh();
-            };
-            box.LostKeyboardFocus += (s, e) => commit();
-            box.PreviewKeyDown += (s, e) =>
-            {
-                if (e.Key == Key.Enter) { commit(); box.SelectAll(); e.Handled = true; }
-                else if (e.Key == Key.Up || e.Key == Key.Down) { step(e.Key == Key.Up ? 1 : -1); box.SelectAll(); e.Handled = true; }
-            };
-            refreshers.Add(() => { if (!box.IsKeyboardFocused) box.Text = Math.Round(get()).ToString(Inv); });
-            var minus = Ui.IconButton(Ui.IconLeft, "-1 (Shift: -10)");
-            minus.Margin = new Thickness(0, 0, 4, 0);
-            var plus = Ui.IconButton(Ui.IconRight, "+1 (Shift: +10)");
-            plus.Margin = new Thickness(4, 0, 0, 0);
-            minus.Click += (s, e) => step(-1);
-            plus.Click += (s, e) => step(1);
-            var p = new StackPanel { Orientation = Orientation.Horizontal };
-            p.Children.Add(minus);
-            p.Children.Add(box);
-            p.Children.Add(plus);
-            return p;
-        }
+        FrameworkElement Stepper(Func<double> get, Action<double> set) { return Ui.Stepper(get, set, refreshers.Add); }
 
         /// <summary>Slider with a value box on the right, like the number settings of a widget.</summary>
         FrameworkElement Number(double min, double max, Func<double> get, Action<double> set)

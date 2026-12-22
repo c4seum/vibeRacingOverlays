@@ -280,6 +280,8 @@ namespace vibeRacingOverlays.App
 
         static readonly string[] PositionKeys = { "X", "Y", "Screen", "Anchor", "OffsetX", "OffsetY" };
 
+        static readonly string[] SizeKeys = { "Scale", "SizeMode", "TextSize", "Width", "Height", "KeepProportions" };
+
         static string DescribeWidgets(JsonArray before, JsonArray after)
         {
             var a = (before ?? new JsonArray()).OfType<JsonObject>().ToDictionary(o => (string)o["Id"]);
@@ -298,7 +300,7 @@ namespace vibeRacingOverlays.App
             string t = T(bo);
             var diff = bo.Select(p => p.Key).Union(ao.Select(p => p.Key)).Where(k => !JsonNode.DeepEquals(ao[k], bo[k])).ToList();
             if (diff.All(k => PositionKeys.Contains(k))) return "move '" + t + "'";
-            if (diff.SequenceEqual(new[] { "Scale" })) return "resize '" + t + "'";
+            if (diff.All(k => SizeKeys.Contains(k) || PositionKeys.Contains(k))) return "resize '" + t + "'";
             if (diff.SequenceEqual(new[] { "Enabled" })) return ((bool?)bo["Enabled"] == true ? "show '" : "hide '") + t + "'";
             if (diff.SequenceEqual(new[] { "Locked" })) return ((bool?)bo["Locked"] == true ? "lock '" : "unlock '") + t + "'";
             if (diff.SequenceEqual(new[] { "Title" })) return "rename '" + T(ao) + "' to '" + t + "'";

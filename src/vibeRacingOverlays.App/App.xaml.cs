@@ -48,6 +48,14 @@ namespace vibeRacingOverlays.App
                 return;
             }
 
+            // --layout-check <file>: every widget in the styles of Panels\ at many sizes; exit code 1 when something overlaps or is cut off
+            int checkIdx = Array.IndexOf(e.Args, "--layout-check");
+            if (checkIdx >= 0)
+            {
+                Shutdown(Panels.LayoutCheck.Run(checkIdx + 1 < e.Args.Length ? e.Args[checkIdx + 1] : "layout-check.txt") ? 0 : 1);
+                return;
+            }
+
             int fontIdx = Array.IndexOf(e.Args, "--font-samples");
             if (fontIdx >= 0)
             {
@@ -312,8 +320,7 @@ namespace vibeRacingOverlays.App
                     {
                         var dl = new DisplayList();
                         // any font name, also installed fonts that aren't in the widget font list
-                        using (TextMeasure.Use(font)) Widget.Create(defaults.DefaultsFor(t)).Draw(dl, snap);
-                        dl.Font = font;
+                        Widget.Create(defaults.DefaultsFor(t)).Paint(dl, snap, font);
                         return PreviewRenderer.ToBitmap(dl, font, 8);
                     }
                     rows.Add((font + (unsnapped ? "  (before: not on whole pixels)" : ""), Render(typeof(RelativeSettings)), Render(typeof(FuelSettings))));
@@ -366,8 +373,14 @@ namespace vibeRacingOverlays.App
                     Thread.Sleep(200);
                     var snap = svc.Latest;
 
-                    // default settings per widget type, plus the user's own saved overlays
+                    // default settings per widget type in every style, plus the user's own saved overlays
+                    var mine = AppSettings.Load();
                     var jobs = Widget.Catalog.Select(e => { var ws = e.Make(); return (ws, ws.TypeName); })
+                        .Concat(Widget.Catalog.SelectMany(e => new[] { Panels.WidgetStyle.Klasse, Panels.WidgetStyle.Focus }.Select(st =>
+                        {
+                            var ws = mine.DefaultsFor(e.Make().GetType(), st);
+                            return (ws, ws.TypeName + " " + st);
+                        })))
                         .Concat(AppSettings.Load().Widgets.Select(ws => (ws, "user " + ws.Title)))
                         .Concat(new[] { ((WidgetSettings)NarrowStandings(), "standings narrow") });
                     foreach (var job in jobs)

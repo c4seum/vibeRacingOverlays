@@ -29,8 +29,13 @@ namespace vibeRacingOverlays.App.UI
             foreach (var p in Editor.SettingsOf(ws)) p.SetValue(ws, p.GetValue(source));
             var t = ws as ITableSettings;
             if (t != null) { t.Columns = ((ITableSettings)source).Columns; t.MergeColumns(); }
-            var fuel = ws as FuelSettings;
-            if (fuel != null) fuel.EstimateRows = ((FuelSettings)source).EstimateRows.Select(c => new ColumnConfig { Key = c.Key, Enabled = c.Enabled, Width = c.Width, Format = c.Format }).ToList();
+            var lists = ws as IItemLists;
+            if (lists != null)
+            {
+                // after the style was copied: both have the same lists now
+                var from = ((IItemLists)source).ItemLists;
+                foreach (var l in lists.ItemLists) l.Set(Editor.CopyList(from.First(x => x.Defs == l.Defs).Get()));
+            }
             var norm = ws as INormalizable;
             if (norm != null) norm.Normalize();
         }
@@ -44,8 +49,28 @@ namespace vibeRacingOverlays.App.UI
 
         public static void Build(Panel host, WidgetSettings ws, Action changed, Action titleChanged)
         {
-            new Editor(host, ws, changed, titleChanged).Render();
+            editor = new Editor(host, ws, changed, titleChanged);
+            editor.Render();
         }
+
+        static Editor editor;
+        static WidgetSettings sizeOf;
+        static Panels.PanelSize size;
+
+        /// <summary>The size the preview drew this widget at (null: not drawn yet, or Classic).</summary>
+        static Panels.PanelSize Measured(WidgetSettings ws) { return ws == sizeOf ? size : null; }
+
+        /// <summary>The preview drew the widget: the smallest size in the size fields follows its content.</summary>
+        public static void SetMeasured(WidgetSettings ws, Panels.PanelSize s)
+        {
+            bool same = sizeOf == ws && size != null && s != null && size.MinWidth == s.MinWidth && size.MinHeight == s.MinHeight && size.Width == s.Width && size.Height == s.Height;
+            sizeOf = ws;
+            size = s;
+            if (!same && editor != null) editor.RefreshBoxes();
+        }
+
+        /// <summary>The widget changed outside the settings (an edge dragged, the mouse wheel).</summary>
+        public static void SizeChanged(WidgetSettings ws) { if (editor != null && editor.Shows(ws)) editor.SizeChanged(); }
 
         /// <summary>Settings that describe the widget instance itself; a widget reset keeps them.</summary>
         static readonly HashSet<string> InstanceProps = new HashSet<string> { "Id", "Title", "Enabled", "X", "Y", "Screen", "Anchor", "OffsetX", "OffsetY", "Locked" };
@@ -68,12 +93,26 @@ namespace vibeRacingOverlays.App.UI
                 this.ws = ws;
                 this.changed = changed;
                 this.titleChanged = titleChanged;
-                // the type's Default preset (falls back to the built-in defaults); the reset buttons go back to it
-                defaults = App != null ? App.DefaultsFor(ws.GetType()) : Core.Defaults.Preset(ws.GetType());
+                // the type's Default preset (falls back to the built-in defaults) in the widget's own style: the reset
+                // buttons go back to it and never change the style
+                defaults = App.DefaultsFor(ws.GetType(), ws.Style);
+            }
+
+            public bool Shows(WidgetSettings w) { return w == ws; }
+
+            string shownSize;
+            string SizeState() { return ws.Style + "|" + ws.SizeMode + "|" + (ws.SizeMode == Panels.SizeMode.Fit ? ws.TextSize : 0) + "|" + ws.Scale; }
+
+            /// <summary>Another way of sizing has other fields: build them again; a new width or height only fills the fields.</summary>
+            public void SizeChanged()
+            {
+                if (shownSize != SizeState()) { shownSize = SizeState(); Rebuild(); }
+                else RefreshBoxes();
             }
 
             void Changed()
             {
+                shownSize = SizeState();
                 changed();
                 foreach (var r in refreshers) r();
             }
@@ -92,6 +131,7 @@ namespace vibeRacingOverlays.App.UI
             public void Render()
             {
                 host.Children.Clear();
+                shownSize = SizeState();
 
                 // first card: the widget itself (type, display name, preset) with "Reset widget"
                 var resetAll = Ui.HeaderReset("Reset all settings of this widget to the defaults (name and position are kept)");
@@ -166,11 +206,23 @@ namespace vibeRacingOverlays.App.UI
 
             sealed class SettingProp { public PropertyInfo P; public SettingAttribute A; }
 
-            static List<SettingProp> SettingProps(object t)
+            /// <summary>Settings that do something in the widget's style and way of sizing.</summary>
+            bool Applies(SettingProp x)
+            {
+                if (ws.IsClassic ? x.A.PanelOnly : x.A.ClassicOnly) return false;
+                switch (x.P.Name)
+                {
+                    case nameof(WidgetSettings.TextSize): return ws.SizeMode == Panels.SizeMode.Fit;
+                    case nameof(WidgetSettings.Width): case nameof(WidgetSettings.Height): case nameof(WidgetSettings.KeepProportions): return ws.SizeMode == Panels.SizeMode.Own;
+                    default: return true;
+                }
+            }
+
+            List<SettingProp> SettingProps(object t)
             {
                 return t.GetType().GetProperties()
                     .Select(p => new SettingProp { P = p, A = p.GetCustomAttribute<SettingAttribute>() })
-                    .Where(x => x.A != null && (!(t is ISettingFilter) || ((ISettingFilter)t).Shows(x.P.Name)))
+                    .Where(x => x.A != null && Applies(x) && (!(t is ISettingFilter) || ((ISettingFilter)t).Shows(x.P.Name)))
                     .OrderBy(x => x.A.Order)
                     .ToList();
             }
@@ -180,10 +232,85 @@ namespace vibeRacingOverlays.App.UI
                 foreach (var x in props)
                 {
                     var p = x.P;
+                    // the style decides which defaults there are, so it has none itself
+                    if (p.Name == nameof(WidgetSettings.Style)) { Ui.Row(card, x.A.Label, StyleEditor(), x.A.Tooltip, null); continue; }
+                    if (p.Name == nameof(WidgetSettings.SizeMode)) { Ui.Row(card, x.A.Label, SizeModeEditor(), x.A.Tooltip, ResetButton(() => IsDefault(p, t, d), () => ResetProp(p, t, d), "Reset to default (" + Ui.Label(p.GetValue(d)) + ")")); continue; }
+                    if (p.Name == nameof(WidgetSettings.Width) || p.Name == nameof(WidgetSettings.Height)) { Ui.Row(card, x.A.Label, BoxEditor(p), x.A.Tooltip, null); continue; }
                     var reset = ResetButton(() => IsDefault(p, t, d), () => ResetProp(p, t, d), "Reset to default (" + Describe(p.GetValue(d)) + ")");
                     Ui.Row(card, x.A.Label, CreateEditor(p, x.A, t), x.A.Tooltip, reset);
                 }
             }
+
+            void ChangeStyle(Panels.WidgetStyle style)
+            {
+                if (style == ws.Style) return;
+                ws.SetStyle(style, VisualTreeHelper.GetDpi(host).PixelsPerDip);
+                Changed();
+                host.Dispatcher.BeginInvoke(new Action(Rebuild));   // other settings; not while the segment is still handling its click
+            }
+
+            UIElement StyleEditor()
+            {
+                var styles = new List<object> { Panels.WidgetStyle.Klasse, Panels.WidgetStyle.Focus };
+                if (ws.HasClassic) styles.Add(Panels.WidgetStyle.Classic);
+                return Ui.Segmented(styles.ToArray(), ws.Style, v => ChangeStyle((Panels.WidgetStyle)v));
+            }
+
+            /// <summary>Own size starts at the size the widget has now.</summary>
+            UIElement SizeModeEditor()
+            {
+                return Ui.Segmented(new object[] { Panels.SizeMode.Fit, Panels.SizeMode.Own }, ws.SizeMode, v =>
+                {
+                    var mode = (Panels.SizeMode)v;
+                    if (mode == ws.SizeMode) return;
+                    var size = Measured(ws);
+                    if (mode == Panels.SizeMode.Own && size != null) { ws.Width = size.Width; ws.Height = size.Height; }
+                    ws.SizeMode = mode;
+                    Changed();
+                    host.Dispatcher.BeginInvoke(new Action(Rebuild));
+                });
+            }
+
+            /// <summary>Width or height of the box: applied on Enter, the arrows or leaving the field, never below what the content needs.</summary>
+            UIElement BoxEditor(PropertyInfo p)
+            {
+                bool wide = p.Name == nameof(WidgetSettings.Width);
+                Func<int> get = () => (int)p.GetValue(ws);
+                Action<double> set = v =>
+                {
+                    var size = Measured(ws);
+                    int now = Math.Max(1, get()), next = (int)Math.Round(v);
+                    if (size != null) next = Math.Max(next, wide ? size.MinWidth : size.MinHeight);
+                    int maxWidth, maxHeight;
+                    Overlay.Placement.MaxSize(out maxWidth, out maxHeight);
+                    next = Math.Min(next, wide ? maxWidth : maxHeight);
+                    if (next == now) return;
+                    if (ws.KeepProportions)
+                    {
+                        double f = next / (double)now;
+                        if (wide) ws.Height = Math.Min(maxHeight, (int)Math.Round(ws.Height * f)); else ws.Width = Math.Min(maxWidth, (int)Math.Round(ws.Width * f));
+                    }
+                    p.SetValue(ws, next);
+                    Changed();
+                    foreach (var r in boxes) r();
+                };
+                var editor = Ui.Stepper(() => get(), set, boxes.Add);
+                if (!wide) return editor;
+                // the smallest size next to the width: it follows the content that is switched on
+                var line = new StackPanel { Orientation = Orientation.Horizontal };
+                var note = Ui.Caption("");
+                note.VerticalAlignment = VerticalAlignment.Center;
+                note.Margin = new Thickness(14, 0, 0, 0);
+                Action show = () => { var size = Measured(ws); note.Text = size == null ? "" : "smallest " + size.MinWidth + " × " + size.MinHeight; };
+                boxes.Add(show);
+                line.Children.Add(editor);
+                line.Children.Add(note);
+                return line;
+            }
+
+            /// <summary>Refresh the width and height fields and the smallest size (also after dragging an edge on screen).</summary>
+            readonly List<Action> boxes = new List<Action>();
+            public void RefreshBoxes() { foreach (var r in boxes) r(); }
 
             /// <summary>
             /// The cards of <paramref name="t"/> (the widget or its session profile): one per [Setting] group, and the column
@@ -194,25 +321,18 @@ namespace vibeRacingOverlays.App.UI
                 var props = SettingProps(t);
                 var table = t as ITableSettings;
                 var header = t as IHeaderItems;
+                var lists = t is IItemLists ? ((IItemLists)t).ItemLists : new ItemList[0];
+                var defLists = t is IItemLists ? ((IItemLists)d).ItemLists : new ItemList[0];
                 foreach (var group in props.GroupBy(x => x.A.Group))
                 {
                     string g = group.Key;
                     if (g == "Widget" || (g == "Columns" && table != null) || (g == "Header bar" && header != null)) continue;
                     var list = group.ToList();
-                    // the Fuel calculator's estimate rows: their order and on / off as a list below the Estimates settings
-                    var fuel = g == "Estimates" ? t as FuelSettings : null;
-                    cards.Add((GroupRank(g), () =>
-                    {
-                        var card = Ui.Card(host, Header(g, () => list.All(x => IsDefault(x.P, t, d)) && (fuel == null || ListIsDefault(fuel.EstimateRows, ((FuelSettings)d).EstimateRows)),
-                            () => { foreach (var x in list) ResetProp(x.P, t, d); if (fuel != null) fuel.EstimateRows = CopyList(((FuelSettings)d).EstimateRows); }));
-                        AddRows(card, t, d, list);
-                        if (fuel != null)
-                        {
-                            AddHint(card, "Order and on / off of the rows.");
-                            card.Children.Add(new ListEditor(fuel.EstimateRows, FuelSettings.AvailableEstimates, false, Changed, this));
-                        }
-                    }));
+                    // a list of the widget itself (the Fuel calculator's estimate rows) below the settings of its group
+                    cards.Add((GroupRank(g), () => ListCard(g, list, lists.FirstOrDefault(x => x.Group == g), defLists.FirstOrDefault(x => x.Group == g), t, d)));
                 }
+                foreach (var l in lists.Where(l => !props.Any(x => x.A.Group == l.Group)))
+                    cards.Add((GroupRank(l.Group), () => ListCard(l.Group, new List<SettingProp>(), l, defLists.First(x => x.Group == l.Group), t, d)));
                 if (table != null)
                 {
                     var own = props.Where(x => x.A.Group == "Columns").ToList();
@@ -222,7 +342,8 @@ namespace vibeRacingOverlays.App.UI
                         var card = Ui.Card(host, Header("Columns", () => ListIsDefault(table.Columns, defTable.Columns) && own.All(x => IsDefault(x.P, t, d)),
                             () => { table.Columns = CopyList(defTable.Columns); foreach (var x in own) ResetProp(x.P, t, d); }));
                         AddRows(card, t, d, own);
-                        AddHint(card, table.AvailableColumns.Any(c => c.Formats != null) ? "Order, on / off and format of the columns. Widths follow the content and font size; only the driver name has a width (px) of its own." : "Order and on / off of the columns. Widths follow the content and font size; only the driver name has a width (px) of its own.");
+                        AddHint(card, (table.AvailableColumns.Any(c => c.Formats != null) ? "Order, on / off and format of the columns. " : "Order and on / off of the columns. ")
+                            + (ws.IsClassic ? "Widths follow the content and font size; only the driver name has a width (px) of its own." : "Everything you switch on always shows; widths follow the content."));
                         card.Children.Add(new ListEditor(table.Columns, table.AvailableColumns, true, Changed, this));   // rows add the card inset themselves
                     }));
                 }
@@ -241,6 +362,18 @@ namespace vibeRacingOverlays.App.UI
                 }
             }
 
+            /// <summary>The card of a group: its settings, then the widget's own list of that group (when it has one).</summary>
+            void ListCard(string g, List<SettingProp> props, ItemList items, ItemList defItems, object t, object d)
+            {
+                var own = props.Where(x => x.P.Name != nameof(WidgetSettings.Style)).ToList();
+                var card = Ui.Card(host, Header(g, () => own.All(x => IsDefault(x.P, t, d)) && (items == null || ListIsDefault(items.Get(), defItems.Get())),
+                    () => { foreach (var x in own) ResetProp(x.P, t, d); if (items != null) items.Set(CopyList(defItems.Get())); }));
+                AddRows(card, t, d, props);
+                if (items == null) return;
+                AddHint(card, items.Hint);
+                card.Children.Add(new ListEditor(items.Get(), items.Defs, false, Changed, this));
+            }
+
             static void AddHint(Panel card, string text)
             {
                 var hint = Ui.Caption(text);
@@ -254,8 +387,8 @@ namespace vibeRacingOverlays.App.UI
                 foreach (var p in AllProps(ws)) ResetProp(p, ws, defaults);
                 var t = ws as ITableSettings;
                 if (t != null) t.Columns = CopyList(((ITableSettings)defaults).Columns);
-                var fuel = ws as FuelSettings;
-                if (fuel != null) fuel.EstimateRows = CopyList(((FuelSettings)defaults).EstimateRows);
+                var lists = ws as IItemLists;
+                if (lists != null) foreach (var l in lists.ItemLists) l.Set(CopyList(((IItemLists)defaults).ItemLists.First(x => x.Defs == l.Defs).Get()));
             }
 
             // ------------------------------------------------------------ defaults / reset
@@ -267,7 +400,7 @@ namespace vibeRacingOverlays.App.UI
             {
                 return t.GetType().GetProperties().Where(p => p.CanRead && p.CanWrite && !InstanceProps.Contains(p.Name)
                     && p.GetCustomAttribute<System.Text.Json.Serialization.JsonIgnoreAttribute>() == null
-                    && p.Name != "Columns" && p.Name != "Header" && p.Name != "Kind" && p.Name != "EstimateRows");
+                    && p.PropertyType != typeof(List<ColumnConfig>) && p.Name != "Kind");   // the lists: columns, header items, ItemLists
             }
 
             static bool IsSimple(Type t) { return t.IsPrimitive || t.IsEnum || t == typeof(string) || t == typeof(decimal); }
@@ -288,7 +421,7 @@ namespace vibeRacingOverlays.App.UI
             }
 
             /// <summary>A copy of a default list, owned only by this widget (never shared with another widget or layout).</summary>
-            static List<ColumnConfig> CopyList(List<ColumnConfig> list)
+            public static List<ColumnConfig> CopyList(List<ColumnConfig> list)
             {
                 return list.Select(c => new ColumnConfig { Key = c.Key, Enabled = c.Enabled, Width = c.Width, Format = c.Format }).ToList();
             }
@@ -304,8 +437,8 @@ namespace vibeRacingOverlays.App.UI
             bool ColumnsAreDefault()
             {
                 var t = ws as ITableSettings;
-                var fuel = ws as FuelSettings;
-                if (fuel != null && !ListIsDefault(fuel.EstimateRows, ((FuelSettings)defaults).EstimateRows)) return false;
+                var lists = ws as IItemLists;
+                if (lists != null && !lists.ItemLists.All(l => ListIsDefault(l.Get(), ((IItemLists)defaults).ItemLists.First(x => x.Defs == l.Defs).Get()))) return false;
                 return t == null || ListIsDefault(t.Columns, ((ITableSettings)defaults).Columns);
             }
 
@@ -563,8 +696,8 @@ namespace vibeRacingOverlays.App.UI
                         Grid.SetColumn(cb, 1);
                         g.Children.Add(cb);
 
-                        // only the driver name has a width of its own; the other columns fit their content
-                        bool hasWidth = widths && def.Resizable;
+                        // Classic: only the driver name has a width of its own; the other columns (and all in the other styles) fit their content
+                        bool hasWidth = widths && def.Resizable && owner.ws.IsClassic;
                         if (hasWidth)
                         {
                             var width = new TextBox { Text = col.Width.ToString(CultureInfo.InvariantCulture), Width = 56, ToolTip = "Width (px)", VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Left };

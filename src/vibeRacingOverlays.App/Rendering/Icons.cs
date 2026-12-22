@@ -22,6 +22,9 @@ namespace vibeRacingOverlays.App.Rendering
         /// <summary>A flag on a pole (filled), for the black and furled black flags.</summary>
         public const string Flag = "fill:M3.5,1.5 L6.5,1.5 L6.5,22.5 L3.5,22.5 Z M6.5,2.5 C10,0.8 13,4.2 16.5,2.6 C18.4,1.8 20.5,2 20.5,2 L20.5,14 C18.5,15 15.5,12.8 12.3,14.2 C9.8,15.2 8.3,14.4 6.5,15 Z";
 
+        /// <summary>Filled triangles: places or iRating gained and lost (not the ▲ and ▼ characters, which depend on the font).</summary>
+        public const string Up = "fill:M12,4.5 L22,20.5 L2,20.5 Z", Down = "fill:M12,19.5 L22,3.5 L2,3.5 Z";
+
         /// <summary>A filled disc: the meatball (repair) flag.</summary>
         public const string Ball = "fill:M12,1.5 A10.5,10.5 0 1 1 11.99,1.5 Z";
     }

@@ -67,10 +67,14 @@
     "Locked": false,
     "PresetId": null,
     "Scale": 1.2,
-    "BackgroundOpacity": 0.8,
+    "BackgroundOpacity": 0.9,
     "RefreshHz": 60,
     "Show": "InCar",
-    "Font": "TitilliumWeb",
-    "TextWeight": "Regular"
+    "Font": "Lexend",
+    "TextWeight": "SemiBold",
+    "Style": "Klasse",
+    "SizeMode": "Fit",
+    "TextSize": 20,
+    "ShowBar": true
   }
 }

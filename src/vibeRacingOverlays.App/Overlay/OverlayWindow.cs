@@ -68,11 +68,133 @@ namespace vibeRacingOverlays.App.Overlay
                 if (!editMode) return;
                 if (Grabbed != null) Grabbed(this);
                 if (Widget.Settings.Locked) return;
+                if (StartResize(EdgesAt(e.GetPosition(this)))) { e.Handled = true; return; }
                 dragging = true;
                 try { DragMove(); } finally { dragging = false; }
                 SavePosition();
             };
             MouseWheel += OnWheel;
+            MouseMove += (s, e) =>
+            {
+                if (resizing) Resize();
+                else Cursor = editMode && !Widget.Settings.Locked ? CursorOf(EdgesAt(e.GetPosition(this))) : null;
+            };
+            MouseLeftButtonUp += (s, e) => { if (resizing) ReleaseMouseCapture(); };
+            LostMouseCapture += (s, e) => EndResize();
+        }
+
+        // ---------------------------------------------------------------- resizing by the edges (the styles Klasse and Focus)
+
+        [Flags] enum Edges { None = 0, Left = 1, Top = 2, Right = 4, Bottom = 8 }
+
+        bool resizing, resized;
+        Edges grip;
+        Native.POINT grabbedAt;
+        Native.RECT before;        // the window at the start: the opposite edges stay where they are
+        int boxWidth, boxHeight;   // the box at the start; can be higher than the window (fewer cars than rows)
+
+        /// <summary>The edges near this point; corners give two. Classic widgets have no size of their own to drag.</summary>
+        Edges EdgesAt(Point p)
+        {
+            if (Widget.Settings.IsClassic || Widget.Size == null) return Edges.None;
+            const double Grip = 9;
+            var e = Edges.None;
+            if (p.X < Grip) e |= Edges.Left; else if (p.X > ActualWidth - Grip) e |= Edges.Right;
+            if (p.Y < Grip) e |= Edges.Top; else if (p.Y > ActualHeight - Grip) e |= Edges.Bottom;
+            return e;
+        }
+
+        static Cursor CursorOf(Edges e)
+        {
+            switch (e)
+            {
+                case Edges.None: return null;
+                case Edges.Left: case Edges.Right: return Cursors.SizeWE;
+                case Edges.Top: case Edges.Bottom: return Cursors.SizeNS;
+                case Edges.Left | Edges.Top: case Edges.Right | Edges.Bottom: return Cursors.SizeNWSE;
+                default: return Cursors.SizeNESW;
+            }
+        }
+
+        bool StartResize(Edges e)
+        {
+            if (e == Edges.None || !Native.GetWindowRect(hwnd, out before) || !Native.GetCursorPos(out grabbedAt) || !CaptureMouse()) return false;
+            grip = e;
+            boxWidth = Widget.Size.Width;
+            boxHeight = Widget.Size.Height;
+            resizing = true;
+            resized = false;
+            return true;
+        }
+
+        /// <summary>The dragged edges follow the mouse (and snap); the content says how small the widget can get.</summary>
+        void Resize()
+        {
+            Native.POINT p;
+            if (!Native.GetCursorPos(out p)) return;
+            int dx = p.X - grabbedAt.X, dy = p.Y - grabbedAt.Y;
+            if (!resized && Math.Abs(dx) < 3 && Math.Abs(dy) < 3) return;   // a click on the edge isn't a resize
+            var r = before;
+            if ((grip & Edges.Left) != 0) r.Left += dx;
+            if ((grip & Edges.Right) != 0) r.Right += dx;
+            if ((grip & Edges.Top) != 0) r.Top += dy;
+            if ((grip & Edges.Bottom) != 0) r.Bottom += dy;
+            if (Snapping != null && Snapping.SnapEnabled && (Keyboard.Modifiers & ModifierKeys.Shift) == 0)
+            {
+                var screen = Placement.At(Placement.Monitors(), p.X, p.Y).Bounds;
+                var others = SnapTargets != null ? SnapTargets(this) : Enumerable.Empty<Native.RECT>();
+                Placement.SnapEdges(ref r, (grip & Edges.Left) != 0, (grip & Edges.Top) != 0, (grip & Edges.Right) != 0, (grip & Edges.Bottom) != 0,
+                    screen, others, Math.Max(1, Snapping.SnapDistance), Math.Max(0, Snapping.SnapMargin));
+            }
+            int maxWidth, maxHeight;
+            Placement.MaxSize(out maxWidth, out maxHeight);
+            int w = Math.Max(20, Math.Min(maxWidth, boxWidth + r.Width - before.Width)), h = Math.Max(20, Math.Min(maxHeight, boxHeight + r.Height - before.Height));
+            var ws = Widget.Settings;
+            if (ws.KeepProportions || (Keyboard.Modifiers & ModifierKeys.Control) != 0)
+            {
+                // a side edge decides by its own direction, a corner by the direction that changed most
+                double fw = w / (double)boxWidth, fh = h / (double)boxHeight;
+                bool wide = (grip & (Edges.Top | Edges.Bottom)) == 0 || (grip & (Edges.Left | Edges.Right)) != 0 && Math.Abs(fw - 1) >= Math.Abs(fh - 1);
+                double f = Math.Min(wide ? fw : fh, Math.Min(maxWidth / (double)boxWidth, maxHeight / (double)boxHeight));
+                w = (int)Math.Round(boxWidth * f);
+                h = (int)Math.Round(boxHeight * f);
+            }
+            if (resized && ws.Width == w && ws.Height == h) return;
+            resized = true;
+            ws.SizeMode = Panels.SizeMode.Own;
+            ws.Width = w;
+            ws.Height = h;
+            forceRedraw = true;
+        }
+
+        void EndResize()
+        {
+            if (!resizing) return;
+            resizing = false;
+            if (!resized) return;
+            settle = true;   // the last size is drawn first (Tick), then remembered
+            forceRedraw = true;
+        }
+
+        bool settle;
+
+        /// <summary>After resizing: a box that was too small has grown to the smallest size, that is the size to remember.</summary>
+        void Settle()
+        {
+            settle = false;
+            if (Widget.Size == null) return;
+            Widget.Settings.Width = Widget.Size.Width;
+            Widget.Settings.Height = Widget.Size.Height;
+            SavePosition();
+        }
+
+        /// <summary>While an edge is dragged the opposite edge stays where it was.</summary>
+        void KeepOppositeEdge()
+        {
+            double w, h;
+            PixelSize(out w, out h);
+            int x = (grip & Edges.Left) != 0 ? before.Right - (int)w : before.Left, y = (grip & Edges.Top) != 0 ? before.Bottom - (int)h : before.Top;
+            Native.SetWindowPos(hwnd, IntPtr.Zero, x, y, 0, 0, Native.SWP_NOSIZE | Native.SWP_NOZORDER | Native.SWP_NOACTIVATE);
         }
 
         protected override void OnSourceInitialized(EventArgs e)
@@ -153,7 +275,16 @@ namespace vibeRacingOverlays.App.Overlay
         {
             if (!editMode || Widget.Settings.Locked) return;
             var st = Widget.Settings;
-            st.Scale = Math.Round(Math.Max(0.5, Math.Min(3, st.Scale + (e.Delta > 0 ? 0.05 : -0.05))), 2);
+            if (st.IsClassic) st.Scale = Math.Round(Math.Max(0.5, Math.Min(3, st.Scale + (e.Delta > 0 ? 0.05 : -0.05))), 2);
+            else if (st.SizeMode == Panels.SizeMode.Fit) st.TextSize = Math.Max(11, Math.Min(40, Math.Round(st.TextSize) + (e.Delta > 0 ? 1 : -1)));
+            else if (Widget.Size != null)
+            {
+                int maxWidth, maxHeight;
+                Placement.MaxSize(out maxWidth, out maxHeight);
+                double f = e.Delta > 0 ? Math.Min(1.05, Math.Min(maxWidth / (double)Widget.Size.Width, maxHeight / (double)Widget.Size.Height)) : 1 / 1.05;
+                st.Width = Math.Max(Widget.Size.MinWidth, (int)Math.Round(Widget.Size.Width * f));
+                st.Height = Math.Max(Widget.Size.MinHeight, (int)Math.Round(Widget.Size.Height * f));
+            }
             forceRedraw = true;
             Moved?.Invoke(this);
         }
@@ -215,6 +346,8 @@ namespace vibeRacingOverlays.App.Overlay
             if (!forceRedraw && now < nextFrame) return;
             nextFrame = now.AddSeconds(1.0 / Math.Max(1, Widget.Settings.RefreshHz));
 
+            var dpi = VisualTreeHelper.GetDpi(this);
+            Widget.Px = (float)dpi.PixelsPerDip;
             next.Clear();
             try { Widget.Paint(next, snap); }
             catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Widget draw: " + ex); }
@@ -225,22 +358,26 @@ namespace vibeRacingOverlays.App.Overlay
             forceRedraw = false;
             var tmp = current; current = next; next = tmp;
 
-            double scale = Widget.Settings.Scale;
-            double w = Math.Max(10, Math.Ceiling(current.Width * scale)), h = Math.Max(10, Math.Ceiling(current.Height * scale));
-            bool resized = !sized || Math.Abs(Width - w) > 0.5 || Math.Abs(Height - h) > 0.5;
-            if (Math.Abs(Width - w) > 0.5) Width = w;
-            if (Math.Abs(Height - h) > 0.5) Height = h;
+            // Classic counts in WPF's units and is scaled; the other styles are laid out in screen pixels
+            bool classic = Widget.Settings.IsClassic;
+            double scale = classic ? Widget.Settings.Scale : 1 / dpi.PixelsPerDip, slack = classic ? 0.5 : 0.01;
+            double w = Math.Max(10, classic ? Math.Ceiling(current.Width * scale) : current.Width * scale), h = Math.Max(10, classic ? Math.Ceiling(current.Height * scale) : current.Height * scale);
+            bool changed = !sized || Math.Abs(Width - w) > slack || Math.Abs(Height - h) > slack;
+            if (Math.Abs(Width - w) > slack) Width = w;
+            if (Math.Abs(Height - h) > slack) Height = h;
             sized = true;
             // anchored widgets grow away from their anchor (e.g. bottom right grows up and to the left)
-            if (resized && !dragging) ApplyPosition();
+            if (changed && (resizing || settle)) KeepOppositeEdge();
+            else if (changed && !dragging) ApplyPosition();
 
-            renderer.SetDpi(VisualTreeHelper.GetDpi(this).PixelsPerDip, Widget.Settings.Scale);
+            renderer.SetDpi(dpi.PixelsPerDip, scale);
             using (var dc = surface.Visual.RenderOpen())
             {
                 dc.PushTransform(new ScaleTransform(scale, scale));
                 renderer.Render(dc, current);
                 dc.Pop();
             }
+            if (settle && !resizing) Settle();
         }
 
         void DrawEditFrame(DisplayList dl)
@@ -256,7 +393,10 @@ namespace vibeRacingOverlays.App.Overlay
             dl.Rect(0, h - 2, w, 2, border);
             dl.Rect(0, 0, 2, h, border);
             dl.Rect(w - 2, 0, 2, h, border);
-            string label = Widget.Settings.Title + "  " + (int)Math.Round(Widget.Settings.Scale * 100) + "%" + (locked ? "  LOCKED" : "");
+            var size = Widget.Size;
+            string sizeText = size == null ? (int)Math.Round(Widget.Settings.Scale * 100) + "%"
+                : Widget.Settings.SizeMode == Panels.SizeMode.Own ? size.Width + " × " + size.Height : "text " + Math.Round(size.TextSize, 1).ToString(System.Globalization.CultureInfo.InvariantCulture) + " px";
+            string label = Widget.Settings.Title + "  " + sizeText + (locked ? "  LOCKED" : "");
             dl.Rect(0, 0, Math.Min(w, 8 + label.Length * 7.5f), 18, locked ? 0xE0707780u : 0xE02F8CFFu);
             dl.Text(4, 0, w - 8, 18, label, 12, 0xFFFFFFFF);
         }

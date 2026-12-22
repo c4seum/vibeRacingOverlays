@@ -15,12 +15,15 @@ namespace vibeRacingOverlays.App.Widgets
     /// <summary>Classic: big values in a free grid (the original look). Table: header bar, big fuel level and laps, then one row per estimate, like the Relative and Standings.</summary>
     public enum FuelLayout { Classic, Table }
 
-    public sealed class FuelSettings : WidgetSettings, INormalizable
+    public sealed class FuelSettings : WidgetSettings, INormalizable, IItemLists
     {
         public override string TypeName { get { return "Fuel calculator"; } }
+        // the rows of the Table layout are 0.58 x the size of the big values
+        [System.Text.Json.Serialization.JsonIgnore]
+        public override double ClassicTextSize { get { return FontSize * 0.58; } }
 
         // Classic keeps the look of existing widgets; the Default preset uses Table (DEVELOPMENT.md, "Changing a widget")
-        [Setting("Layout", Group = "Content", Order = 1, Tooltip = "Table: in the style of the Relative and Standings (header bar, big fuel level and laps, a row per estimate). Classic: the original free layout.")]
+        [Setting("Layout", ClassicOnly = true, Group = "Content", Order = 1, Tooltip = "Table: in the style of the Relative and Standings (header bar, big fuel level and laps, a row per estimate). Classic: the original free layout.")]
         public FuelLayout Layout { get; set; } = FuelLayout.Classic;
 
         [Setting("Safety margin (L)", Group = "Content", Min = 0, Max = 5, Step = 0.1, Order = 4, Tooltip = "Extra litres added to the refuel amount, so you don't run dry on the last lap")] public double Margin { get; set; } = 0.5;
@@ -28,7 +31,7 @@ namespace vibeRacingOverlays.App.Widgets
         [Setting("Race: practice / qualifying average", Group = "Estimates", Order = 0, Tooltip = "In a race, until your first race lap is done (on the grid, the pace lap and lap 1), the Average row uses your average of practice and qualifying with this car on this track. The race average starts at the green, so the pace lap is not in it")]
         public bool UsePreviousSessions { get; set; } = false;
         [Setting("Custom per lap (0 = average)", Group = "Estimates", Min = 0, Max = 20, Step = 0.01, Order = 6, Tooltip = "Your own fuel use per lap for the Custom row (a fuel saving target). 0 uses your average")] public double CustomPerLap { get; set; } = 0;
-        [Setting("Show header bar", Group = "Header bar", Order = 0, Tooltip = "Table layout: the bar at the top with the title and the clock. Off: hotkey confirmations show for 2 s over the fuel level label")]
+        [Setting("Show header bar", Group = "Header bar", Order = 0, Tooltip = "The bar at the top with the title and the clock (Classic style: only in the Table layout). Hotkey confirmations show here for 2 s; without the bar they show over the big values")]
         public bool ShowHeader { get; set; } = true;
         [Setting("Clock", Group = "Content", Order = 2, Tooltip = "Real time (the clock of your PC) or the time of day in the sim")] public ClockSource Clock { get; set; } = ClockSource.RealTime;
         [Setting("Laps for 'Last N' average", Group = "Estimates", Min = 2, Max = 50, Order = 3, Tooltip = "How many of your last valid laps the 'Last N' row averages")] public int LastNLaps { get; set; } = 5;
@@ -45,7 +48,55 @@ namespace vibeRacingOverlays.App.Widgets
             new ColumnDef("custom", "Custom", "", 0, true, Align.Left),
         };
 
-        static List<ColumnConfig> DefaultEstimateRows() { return AvailableEstimates.Select(d => new ColumnConfig { Key = d.Key, Enabled = d.DefaultOn }).ToList(); }
+        static List<ColumnConfig> DefaultEstimateRows() { return ItemList.Complete(null, AvailableEstimates); }
+
+        // ---- Klasse and Focus: the big values, the bar and the columns are yours to choose
+
+        [Setting("Fuel bar", Group = "Content", PanelOnly = true, Order = 5, Tooltip = "A bar that shows how much of the fuel you need for the rest of the race is in the tank")]
+        public bool ShowBar { get; set; } = false;
+
+        /// <summary>The big values: order and on / off.</summary>
+        public List<ColumnConfig> Values { get; set; } = ItemList.Complete(null, AvailableValues);
+
+        public static readonly IReadOnlyList<ColumnDef> AvailableValues = new[]
+        {
+            new ColumnDef("level", "Fuel level", "", 0, true, Align.Left),
+            new ColumnDef("refuel", "Refuel", "", 0, true, Align.Left),
+            new ColumnDef("race", "Race laps", "", 0, true, Align.Left),
+            new ColumnDef("pit", "Laps to pit", "", 0, true, Align.Left),
+        };
+
+        /// <summary>The columns of the estimate rows: order and on / off.</summary>
+        public List<ColumnConfig> EstimateColumns { get; set; } = ItemList.Complete(null, AvailableEstimateColumns);
+
+        public static readonly IReadOnlyList<ColumnDef> AvailableEstimateColumns = new[]
+        {
+            new ColumnDef("per", "Fuel per lap", "", 0, true, Align.Right),
+            new ColumnDef("laps", "Laps left", "", 0, true, Align.Right),
+            new ColumnDef("refuel", "Refuel amount", "", 0, true, Align.Right),
+            new ColumnDef("stops", "Pit stops", "", 0, true, Align.Right),
+            new ColumnDef("end", "Fuel at the end", "", 0, true, Align.Right),
+        };
+
+        [System.Text.Json.Serialization.JsonIgnore]
+        public IReadOnlyList<ItemList> ItemLists
+        {
+            get
+            {
+                var res = new List<ItemList>();
+                if (!IsClassic) res.Add(new ItemList("Content", "Order and on / off of the big values.", AvailableValues, () => Values, v => Values = v));
+                res.Add(new ItemList("Estimates", "Order and on / off of the rows.", AvailableEstimates, () => EstimateRows, v => EstimateRows = v));
+                if (!IsClassic) res.Add(new ItemList("Columns", "Order and on / off of the columns. Widths follow the content.", AvailableEstimateColumns, () => EstimateColumns, v => EstimateColumns = v));
+                return res;
+            }
+        }
+
+        public override void SetStyle(Panels.WidgetStyle style, double px = 1)
+        {
+            // the Classic setting for stops is an item in the column list here
+            if (IsClassic && style != Panels.WidgetStyle.Classic) EstimateColumns.First(c => c.Key == "stops").Enabled = Stops != StopsDisplay.Off;
+            base.SetStyle(style, px);
+        }
 
         // the on / off switches of before the list: only read from older files and presets, then turned into EstimateRows (Normalize)
         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public bool? ShowLast { get; set; }
@@ -55,7 +106,7 @@ namespace vibeRacingOverlays.App.Widgets
 
         /// <summary>Whether an estimate row is on.</summary>
         public bool Shows(string key) { var r = EstimateRows.FirstOrDefault(x => x.Key == key); return r != null && r.Enabled; }
-        [Setting("Stops", Group = "Content", Order = 3, Tooltip = "Pit stops needed to finish (0 = you make it without refuelling): the refuel amount divided by the tank capacity, rounded up. "
+        [Setting("Stops", ClassicOnly = true, Group = "Content", Order = 3, Tooltip = "Pit stops needed to finish (0 = you make it without refuelling): the refuel amount divided by the tank capacity, rounded up. "
             + "Column: a column of its own.")]
         public StopsDisplay Stops { get; set; } = StopsDisplay.Column;
 
@@ -76,28 +127,27 @@ namespace vibeRacingOverlays.App.Widgets
                 };
                 ShowLast = ShowCustom = ShowLastN = ShowStint = null;
             }
-            // every row once, in the user's order; rows of a newer version go at the end
-            var rows = (EstimateRows ?? new List<ColumnConfig>()).Where(r => r != null && AvailableEstimates.Any(d => d.Key == r.Key)).GroupBy(r => r.Key).Select(g => g.First()).ToList();
-            foreach (var d in AvailableEstimates) if (!rows.Any(r => r.Key == d.Key)) rows.Add(new ColumnConfig { Key = d.Key, Enabled = d.DefaultOn });
-            EstimateRows = rows;
+            EstimateRows = ItemList.Complete(EstimateRows, AvailableEstimates);
+            Values = ItemList.Complete(Values, AvailableValues);
+            EstimateColumns = ItemList.Complete(EstimateColumns, AvailableEstimateColumns);
         }
 
-        [Setting("Value font size", Group = "Text & size", Min = 12, Max = 40, Order = 3, Tooltip = "Size of the big values; the rest of the widget scales with it (Table: 24 gives the rows the size of the Relative's 14).")] public double FontSize { get; set; } = 24;
-        [Setting("Background (classic)", Group = "Colors", IsColor = true, Order = 1, Tooltip = "Background of the Classic layout")] public string BackgroundColor { get; set; } = "#FF2B2B2B";
+        [Setting("Value font size", ClassicOnly = true, Group = "Text & size", Min = 12, Max = 40, Order = 3, Tooltip = "Size of the big values; the rest of the widget scales with it (Table: 24 gives the rows the size of the Relative's 14).")] public double FontSize { get; set; } = 24;
+        [Setting("Background (classic)", ClassicOnly = true, Group = "Colors", IsColor = true, Order = 1, Tooltip = "Background of the Classic layout")] public string BackgroundColor { get; set; } = "#FF2B2B2B";
         // Table layout: the same colours as the Relative (these defaults are what Table drew before they were settings)
-        [Setting("Header background", Group = "Colors", IsColor = true, Order = 2, Tooltip = "Table layout")] public string HeaderColor { get; set; } = "#FF1C1C1C";
-        [Setting("Row background", Group = "Colors", IsColor = true, Order = 3, Tooltip = "Table layout")] public string RowColor { get; set; } = "#FF1E1E1E";
-        [Setting("Alternate row", Group = "Colors", IsColor = true, Order = 4, Tooltip = "Table layout")] public string RowAltColor { get; set; } = "#FF282828";
-        [Setting("Average color", Group = "Colors", IsColor = true, Order = 10, Tooltip = "Colour of the Average row (and its label)")] public string AvgColor { get; set; } = "#FF8FA8F0";
-        [Setting("Last color", Group = "Colors", IsColor = true, Order = 11, Tooltip = "Colour of the Last row")] public string LastColor { get; set; } = "#FFF0C36A";
-        [Setting("Custom color", Group = "Colors", IsColor = true, Order = 14, Tooltip = "Colour of the Custom row")] public string CustomColor { get; set; } = "#FF7ED67E";
-        [Setting("Last N color", Group = "Colors", IsColor = true, Order = 12, Tooltip = "Colour of the 'Last N' row")] public string LastNColor { get; set; } = "#FFD99AF0";
-        [Setting("Stint color", Group = "Colors", IsColor = true, Order = 13, Tooltip = "Colour of the Stint row")] public string StintColor { get; set; } = "#FF6FD3D8";
+        [Setting("Header background", ClassicOnly = true, Group = "Colors", IsColor = true, Order = 2, Tooltip = "Table layout")] public string HeaderColor { get; set; } = "#FF1C1C1C";
+        [Setting("Row background", ClassicOnly = true, Group = "Colors", IsColor = true, Order = 3, Tooltip = "Table layout")] public string RowColor { get; set; } = "#FF1E1E1E";
+        [Setting("Alternate row", ClassicOnly = true, Group = "Colors", IsColor = true, Order = 4, Tooltip = "Table layout")] public string RowAltColor { get; set; } = "#FF282828";
+        [Setting("Average color", ClassicOnly = true, Group = "Colors", IsColor = true, Order = 10, Tooltip = "Colour of the Average row (and its label)")] public string AvgColor { get; set; } = "#FF8FA8F0";
+        [Setting("Last color", ClassicOnly = true, Group = "Colors", IsColor = true, Order = 11, Tooltip = "Colour of the Last row")] public string LastColor { get; set; } = "#FFF0C36A";
+        [Setting("Custom color", ClassicOnly = true, Group = "Colors", IsColor = true, Order = 14, Tooltip = "Colour of the Custom row")] public string CustomColor { get; set; } = "#FF7ED67E";
+        [Setting("Last N color", ClassicOnly = true, Group = "Colors", IsColor = true, Order = 12, Tooltip = "Colour of the 'Last N' row")] public string LastNColor { get; set; } = "#FFD99AF0";
+        [Setting("Stint color", ClassicOnly = true, Group = "Colors", IsColor = true, Order = 13, Tooltip = "Colour of the Stint row")] public string StintColor { get; set; } = "#FF6FD3D8";
 
         public FuelSettings() { Title = "Fuel calculator"; RefreshHz = 4; Show = ShowWhen.InCar; }
     }
 
-    public sealed class FuelWidget : Widget
+    public sealed partial class FuelWidget : Widget
     {
         const uint White = 0xFFFFFFFF, Red = 0xFFE8433A, Yellow = 0xFFF2C318;
         readonly FuelSettings s;

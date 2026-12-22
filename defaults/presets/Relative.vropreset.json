@@ -46,6 +46,12 @@
         "Format": "full"
       },
       {
+        "Key": "lap",
+        "Enabled": true,
+        "Width": 30,
+        "Format": null
+      },
+      {
         "Key": "last",
         "Enabled": true,
         "Width": 62,
@@ -173,10 +179,13 @@
     "Locked": false,
     "PresetId": null,
     "Scale": 1,
-    "BackgroundOpacity": 0.8,
+    "BackgroundOpacity": 0.9,
     "RefreshHz": 60,
     "Show": "InCar",
-    "Font": "TitilliumWeb",
-    "TextWeight": "Regular"
+    "Font": "Lexend",
+    "TextWeight": "SemiBold",
+    "Style": "Klasse",
+    "SizeMode": "Fit",
+    "TextSize": 15
   }
 }

@@ -1,7 +1,9 @@
+using System.Globalization;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Media;
 
 namespace vibeRacingOverlays.App.UI
@@ -177,6 +179,40 @@ namespace vibeRacingOverlays.App.UI
             b.SetResourceReference(Border.BackgroundProperty, "Field");
             b.BorderBrush = Brushes.Transparent;   // filled, no outline (like all controls)
             return b;
+        }
+
+        /// <summary>◀ [value] ▶: the buttons and Up/Down change it by 1 (Shift: 10); typing applies on Enter / leaving the field.</summary>
+        /// <param name="onRefresh">Gets the action that fills the field again from the value.</param>
+        public static FrameworkElement Stepper(Func<double> get, Action<double> set, Action<Action> onRefresh)
+        {
+            var box = new TextBox { Width = 80, HorizontalContentAlignment = HorizontalAlignment.Center };
+            Action show = () => box.Text = Math.Round(get()).ToString(CultureInfo.InvariantCulture);
+            Action<int> step = dir => { set(Math.Round(get()) + dir * ((Keyboard.Modifiers & ModifierKeys.Shift) != 0 ? 10 : 1)); show(); };
+            Action commit = () =>
+            {
+                double v;
+                if (double.TryParse(box.Text.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out v) && Math.Round(v) != Math.Round(get())) set(Math.Round(v));
+                show();
+            };
+            box.LostKeyboardFocus += (s, e) => commit();
+            box.PreviewKeyDown += (s, e) =>
+            {
+                if (e.Key == Key.Enter) { commit(); box.SelectAll(); e.Handled = true; }
+                else if (e.Key == Key.Up || e.Key == Key.Down) { step(e.Key == Key.Up ? 1 : -1); box.SelectAll(); e.Handled = true; }
+            };
+            show();
+            onRefresh(() => { if (!box.IsKeyboardFocused) show(); });
+            var minus = IconButton(IconLeft, "-1 (Shift: -10)");
+            minus.Margin = new Thickness(0, 0, 4, 0);
+            var plus = IconButton(IconRight, "+1 (Shift: +10)");
+            plus.Margin = new Thickness(4, 0, 0, 0);
+            minus.Click += (s, e) => step(-1);
+            plus.Click += (s, e) => step(1);
+            var p = new StackPanel { Orientation = Orientation.Horizontal };
+            p.Children.Add(minus);
+            p.Children.Add(box);
+            p.Children.Add(plus);
+            return p;
         }
 
         public static TextBlock Caption(string text)

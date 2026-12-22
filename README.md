@@ -9,7 +9,7 @@ vibeRacingOverlays shows live race information on top of iRacing: standings, rel
 ## Features
 
 - **Lightweight:** widgets only redraw when something changes, and you set how often each widget may update. When nothing changes, a widget costs nothing.
-- **Widgets you arrange yourself:** drag them anywhere on any screen (triple screens work too), resize them with the mouse wheel, and set colors, font size, rows and columns per widget.
+- **Widgets you arrange yourself:** drag them anywhere on any screen (triple screens work too), resize them by dragging an edge or with the mouse wheel, and choose the style, font, rows and columns per widget. What you switch on decides how small a widget can get; nothing ever disappears because of the size.
 - **Single class and multiclass automatically:** the app recognizes the session type and adjusts the standings and relative on its own, with the official iRacing class colors.
 - **Layouts:** save complete sets of widgets, for example "Sprint" and "Endurance", and switch between them, even while driving.
 - **Presets:** save the settings of a widget and reuse them in every layout.
@@ -23,7 +23,7 @@ vibeRacingOverlays shows live race information on top of iRacing: standings, rel
 The classification of your session.
 - Top of the field plus a window around your own position, so you always see yourself.
 - In multiclass sessions: a block per class with class name, class color, fastest lap, strength of field and number of cars. You choose how many rows your own class and the other classes get.
-- Columns you can turn on and off and reorder. Every column has a fixed width that fits its content (it follows the font size and the chosen format); only the driver name's width is yours to set. "Column spacing" sets the space between the columns.
+- Columns you can turn on and off and reorder. Every column has a fixed width that fits its content (it follows the font size and the chosen format); in the Classic style only the driver name's width is yours to set, and "Column spacing" sets the space between the columns.
   - position and positions gained or lost since the start;
   - car number, driver name, car brand, license and safety rating, iRating;
   - estimated iRating change;
@@ -47,7 +47,7 @@ The cars directly around you on track, with the time difference to each.
 
 ### Fuel calculator
 How much fuel you use and need.
-- Two layouts (Content > Layout): **Table**, in the style of the Relative and Standings (header bar with the clock, fuel level and laps in race big, then a row per estimate with columns L/lap, laps, refuel, stops and fuel at the end), and **Classic**, the original free layout with big values. "Value font size" scales the whole widget. In Table the header bar can be turned off (Header bar > Show header bar); hotkey confirmations then show for 2 s in place of the fuel level and laps labels.
+- In the styles Klasse and Focus you choose and order the big values, the rows and the columns yourself, with a fuel bar if you like. In the Classic style there are two layouts (Content > Layout): **Table**, in the style of the Relative and Standings (header bar with the clock, fuel level and laps in race big, then a row per estimate with columns L/lap, laps, refuel, stops and fuel at the end), and **Classic**, the original free layout with big values. "Value font size" scales the whole widget. In Table the header bar can be turned off (Header bar > Show header bar); hotkey confirmations then show for 2 s in place of the fuel level and laps labels.
 - Fuel level, laps left in the race and the time of day.
 - Consumption per lap based on your average (last 10 laps), your last lap, the average of your last N laps (you choose N, 2 to 50), the average since your last pit stop, or a value you set yourself. You choose which of these rows show and in which order (Estimates: the list with the arrows).
 
@@ -77,7 +77,7 @@ What changed in each version is in the [changelog](CHANGELOG.md). Older versions
 1. **Choose a data source** at the top: *Auto* uses iRacing when it's running and otherwise the demo race. *iRacing* and *Demo* force one source.
 2. **Add widgets** with **+ Add** (Standings, Relative or Fuel calculator). Tick a widget in the list to show it, untick it to hide it.
 3. **Click a widget** in the list to open its settings. The preview shows the result right away. Use **Side by side** to put the preview next to the settings.
-4. **Place your widgets:** press **Edit layout** (or its hotkey, see below), drag the widgets to where you want them and use the mouse wheel to resize them. Press it again when you're done. Outside edit mode, clicks go straight through the widgets to iRacing.
+4. **Place your widgets:** press **Edit layout** (or its hotkey, see below), drag the widgets to where you want them, and drag an edge or corner (or use the mouse wheel) to resize them. Hold Ctrl to keep the proportions and Shift to switch off snapping. Widgets in the Classic style only resize with the mouse wheel. Press it again when you're done. Outside edit mode, clicks go straight through the widgets to iRacing.
    - The **Position** panel (next to the widget settings, or below the preview in *Side by side*) sets the position of the selected widget exactly. In edit layout mode, clicking a widget on screen selects it.
    - **Anchoring & positioning:** pick the **screen** and one of the 9 **anchors** (corners, edges, centre). The widget moves into that corner or edge, and the **X/Y offsets** are measured from there towards the middle of the screen. Use the ‹ › buttons or the arrow keys (1 px, with Shift 10 px). An anchored widget stays put when it gets bigger: a widget in the bottom right corner grows up and to the left. Dragging a widget keeps its anchor and updates the offsets.
    - **Lock** a widget so it can't be dragged or resized by accident. Its edit frame turns grey and shows *LOCKED*. **Lock all** / **Unlock all** do the whole layout at once.
@@ -117,7 +117,22 @@ A new installation has no hotkeys: they work in all of Windows, so pick combinat
 
 ### Per widget
 
-The settings of every widget are in the same order: the widget itself (display name, when it shows, refresh rate), what it shows (rows, or for the Fuel calculator its content and estimates), **Columns** and **Header bar** (with their on/off switch at the top), **Text & size** (font, weight, sizes, scale) and **Colors**.
+The settings of every widget are in the same order: the widget itself (display name, when it shows, refresh rate), what it shows (rows, or for the Fuel calculator its content and estimates), **Columns** and **Header bar** (with their on/off switch at the top), **Text & size** (style, font, weight, size) and **Colors**.
+
+### Styles and size
+
+Every widget has a **Style** (Text & size):
+
+- **Klasse**: class, position, license and states (like PIT) in blocks of colour.
+- **Focus**: one key figure stands out (the gap, the refuel amount), the rest is quiet.
+- **Classic**: the look up to version 1.5. Widgets you made before keep it until you choose another style, and you can always go back.
+
+To try a new style with all your widgets at once: *Layout > Copy '...' in the style*. Your own layout stays as it is.
+
+In Klasse and Focus you choose *what* a widget shows, and the size follows:
+
+- **Fit to content**: choose the text size. The widget is as big as the rows, columns and header items you switched on need.
+- **Own size**: choose the width and height, in pixels or by dragging an edge. The text gets as big as fits and the space that is left is shared evenly. The smallest possible size is shown next to the width.
 
 - **Display name:** give a widget its own name, for example "Standings endurance".
 - **Font** (under *Text & size*): Bahnschrift (the original look), Rajdhani, Titillium Web, Chakra Petch, Exo 2, Oxanium, Orbitron, JetBrains Mono, Tomorrow, Bai Jamjuree, IBM Plex Sans Condensed, Sofia Sans Semi Condensed, Lexend or Jura. The fonts come with the app, so they look the same on every PC. Column widths follow the font; the rest of the style stays the same. **Text weight**: *Regular* gives lighter, more open letters (closest to how fonts look in a web browser), *Semibold* is the original, heavier look.

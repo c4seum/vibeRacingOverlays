@@ -161,19 +161,20 @@ namespace vibeRacingOverlays.App.Widgets
     public sealed class StandingsSettings : WidgetSettings, ISessionProfiles, INormalizable
     {
         public override string TypeName { get { return "Standings"; } }
+        [JsonIgnore] public override double ClassicTextSize { get { return FontSize; } }
 
         public StandingsProfile PracticeQualify { get; set; } = new StandingsProfile(SessionKind.PracticeQualify);
         public StandingsProfile Race { get; set; } = new StandingsProfile(SessionKind.Race);
 
-        [Setting("Font size", Group = "Text & size", Min = 8, Max = 30, Step = 0.5, Order = 3, Tooltip = "Size of the text in the rows; badges and the header follow it")] public double FontSize { get; set; } = 14;
-        [Setting("Row height", Group = "Text & size", Min = 12, Max = 50, Order = 4, Tooltip = "Height of each row (px)")] public int RowHeight { get; set; } = 22;
-        [Setting("Column spacing", Group = "Text & size", Min = 0, Max = 30, Order = 5, Tooltip = "Space between the columns (px). Column widths follow the content and the font size.")]
+        [Setting("Font size", ClassicOnly = true, Group = "Text & size", Min = 8, Max = 30, Step = 0.5, Order = 3, Tooltip = "Size of the text in the rows; badges and the header follow it")] public double FontSize { get; set; } = 14;
+        [Setting("Row height", ClassicOnly = true, Group = "Text & size", Min = 12, Max = 50, Order = 4, Tooltip = "Height of each row (px)")] public int RowHeight { get; set; } = 22;
+        [Setting("Column spacing", ClassicOnly = true, Group = "Text & size", Min = 0, Max = 30, Order = 5, Tooltip = "Space between the columns (px). Column widths follow the content and the font size.")]
         public int ColumnSpacing { get; set; } = 8;
-        [Setting("Header background", Group = "Colors", IsColor = true, Order = 2, Tooltip = "Colour of the header bar (and of the class headers and the gaps between blocks)")] public string HeaderColor { get; set; } = "#FF1C1C1C";
-        [Setting("Row background", Group = "Colors", IsColor = true, Order = 3, Tooltip = "Colour of the rows")] public string RowColor { get; set; } = "#FF1E1E1E";
-        [Setting("Alternate row", Group = "Colors", IsColor = true, Order = 4, Tooltip = "Colour of every second row, so long lists are easier to follow")] public string RowAltColor { get; set; } = "#FF282828";
-        [Setting("Player row", Group = "Colors", IsColor = true, Order = 5, Tooltip = "Colour of your own row")] public string PlayerColor { get; set; } = "#FF8E2A2A";
-        [Setting("Text", Group = "Colors", IsColor = true, Order = 6, Tooltip = "Colour of the text in the rows")] public string TextColor { get; set; } = "#FFFFFFFF";
+        [Setting("Header background", ClassicOnly = true, Group = "Colors", IsColor = true, Order = 2, Tooltip = "Colour of the header bar (and of the class headers and the gaps between blocks)")] public string HeaderColor { get; set; } = "#FF1C1C1C";
+        [Setting("Row background", ClassicOnly = true, Group = "Colors", IsColor = true, Order = 3, Tooltip = "Colour of the rows")] public string RowColor { get; set; } = "#FF1E1E1E";
+        [Setting("Alternate row", ClassicOnly = true, Group = "Colors", IsColor = true, Order = 4, Tooltip = "Colour of every second row, so long lists are easier to follow")] public string RowAltColor { get; set; } = "#FF282828";
+        [Setting("Player row", ClassicOnly = true, Group = "Colors", IsColor = true, Order = 5, Tooltip = "Colour of your own row")] public string PlayerColor { get; set; } = "#FF8E2A2A";
+        [Setting("Text", ClassicOnly = true, Group = "Colors", IsColor = true, Order = 6, Tooltip = "Colour of the text in the rows")] public string TextColor { get; set; } = "#FFFFFFFF";
 
         public StandingsSettings() { Title = "Standings"; }
 
@@ -234,7 +235,7 @@ namespace vibeRacingOverlays.App.Widgets
         }
     }
 
-    public sealed class StandingsWidget : Widget
+    public sealed partial class StandingsWidget : Widget
     {
         const float Pad = 6, HeaderGap = 16, Corner = 6;
         const uint Dim = 0xFF9A9A9A, Green = 0xFF3CC850, Red = 0xFFE8433A, Purple = 0xFFA04BE0, Orange = 0xFFF08C1E;
@@ -483,7 +484,7 @@ namespace vibeRacingOverlays.App.Widgets
         }
 
         /// <summary>Race: 53.0 / 1:02.3 with the chosen decimals; P&amp;Q: +0.532 (difference in lap time).</summary>
-        static string GapText(double v, int decimals, bool race)
+        internal static string GapText(double v, int decimals, bool race)
         {
             if (race) return Fmt.Gap(Math.Abs(v), decimals);
             return "+" + Math.Abs(v).ToString(decimals <= 0 ? "0" : "0." + new string('0', decimals), System.Globalization.CultureInfo.InvariantCulture);

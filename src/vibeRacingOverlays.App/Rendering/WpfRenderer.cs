@@ -149,6 +149,7 @@ namespace vibeRacingOverlays.App.Rendering
                     double w = op.W > 0 ? Math.Min(t.Width, op.W) : t.Width;
                     double x = op.Align == Align.Right ? op.X + op.W - w : op.Align == Align.Center ? op.X + (op.W - w) / 2 : op.X;
                     double y = op.Y + (op.H - t.Height) / 2;
+                    if (list.CapCenter) y = op.Y + (op.H + tabular.CapHeight(op.FontSize, op.Bold)) / 2 - t.Baseline;
                     // the line the letters stand on lies on a whole pixel: between pixels their feet are smeared over two.
                     // The letters themselves aren't fitted to the pixels (SoftText), that made steps in round shapes
                     x = tabular.Snap(x);
