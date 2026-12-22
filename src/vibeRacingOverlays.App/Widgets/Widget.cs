@@ -104,6 +104,8 @@ namespace vibeRacingOverlays.App.Widgets
         public readonly IReadOnlyList<ColumnDef> Defs;
         public readonly Func<List<ColumnConfig>> Get;
         public readonly Action<List<ColumnConfig>> Set;
+        /// <summary>The order has a meaning of its own (the priority of the flags): only on / off, no move buttons.</summary>
+        public bool FixedOrder;
 
         public ItemList(string group, string hint, IReadOnlyList<ColumnDef> defs, Func<List<ColumnConfig>> get, Action<List<ColumnConfig>> set)
         {

@@ -1,0 +1,33 @@
+{
+  "Format": "vibeRacingOverlays.preset",
+  "AppVersion": "1.5.0",
+  "Id": "f1a65d3f",
+  "Name": "Flags",
+  "Widget": {
+    "type": "flags",
+    "Display": "Block",
+    "MinimumTime": 3,
+    "Flags": [
+      { "Key": "Disqualified", "Enabled": true },
+      { "Key": "Black", "Enabled": true },
+      { "Key": "Repair", "Enabled": true },
+      { "Key": "FurledBlack", "Enabled": true },
+      { "Key": "Red", "Enabled": true },
+      { "Key": "YellowWaving", "Enabled": true },
+      { "Key": "Yellow", "Enabled": true },
+      { "Key": "Debris", "Enabled": true },
+      { "Key": "Blue", "Enabled": true },
+      { "Key": "Checkered", "Enabled": true },
+      { "Key": "White", "Enabled": true },
+      { "Key": "Green", "Enabled": true }
+    ],
+    "Style": "Klasse",
+    "SizeMode": "Fit",
+    "TextSize": 20,
+    "BackgroundOpacity": 0.9,
+    "RefreshHz": 5,
+    "Show": "InCar",
+    "Font": "Lexend",
+    "TextWeight": "SemiBold"
+  }
+}
