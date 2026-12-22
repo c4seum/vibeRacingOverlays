@@ -1,0 +1,22 @@
+{
+  "Format": "vibeRacingOverlays.preset",
+  "AppVersion": "1.0.0",
+  "Id": "7c41de0a",
+  "Name": "Delta",
+  "Widget": {
+    "type": "delta",
+    "TypeName": "Delta",
+    "Reference": "SessionBest",
+    "Range": "One",
+    "ShowPredicted": false,
+    "Title": "Delta",
+    "Style": "Klasse",
+    "SizeMode": "Fit",
+    "TextSize": 20,
+    "BackgroundOpacity": 0.9,
+    "RefreshHz": 5,
+    "Show": "InCar",
+    "Font": "Lexend",
+    "TextWeight": "SemiBold"
+  }
+}
