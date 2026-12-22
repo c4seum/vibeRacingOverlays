@@ -30,6 +30,8 @@ namespace vibeRacingOverlays.Data.Engine
         public bool DemoMultiClass = true;
         /// <summary>Demo session type: practice (ranked by fastest lap) instead of a race.</summary>
         public bool DemoPractice;
+        /// <summary>Demo with flags coming and going and a faster class (GTP) lapping the field, for widgets that only show something then.</summary>
+        public bool DemoEvents;
 
         public RaceSnapshot Latest { get { return latest; } }
         public string ActiveSource { get { var a = active; return a != null ? a.Name : "-"; } }
@@ -121,7 +123,7 @@ namespace vibeRacingOverlays.Data.Engine
 
         DemoSource Demo()
         {
-            if (demo == null) demo = new DemoSource(DemoMultiClass, DemoPractice);
+            if (demo == null) demo = new DemoSource(DemoMultiClass, DemoPractice, DemoEvents);
             return demo;
         }
     }

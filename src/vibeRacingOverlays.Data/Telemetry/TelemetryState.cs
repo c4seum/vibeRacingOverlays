@@ -17,6 +17,22 @@ namespace vibeRacingOverlays.Data.Telemetry
         Black = 0x10000, Disqualify = 0x20000, Servicible = 0x40000, Furled = 0x80000, Repair = 0x100000,
     }
 
+    /// <summary>The player's live lap time difference to a reference lap, as iRacing calculates it.</summary>
+    public struct LapDelta
+    {
+        /// <summary>False: no usable reference (no lap yet, out lap, off track...); Seconds means nothing then, so don't show it as 0.</summary>
+        public bool Valid;
+        /// <summary>Seconds, + = slower than the reference.</summary>
+        public float Seconds;
+        /// <summary>How fast the difference changes (seconds per second), + = losing time right now.</summary>
+        public float Rate;
+
+        public static LapDelta FromFrame(RawFrame f, string name)
+        {
+            return new LapDelta { Valid = f.Bool(name + "_OK"), Seconds = f.Float(name), Rate = f.Float(name + "_DD") };
+        }
+    }
+
     /// <summary>
     /// The subset of iRacing telemetry the app uses, copied out of one 60 Hz frame.
     /// </summary>
@@ -49,6 +65,7 @@ namespace vibeRacingOverlays.Data.Telemetry
         public float Humidity;
         public float LapLastLapTime;
         public float LapBestLapTime;
+        public LapDelta DeltaBest, DeltaSessionBest, DeltaOptimal;
         public float Speed;
         public int Incidents;
 
@@ -92,6 +109,9 @@ namespace vibeRacingOverlays.Data.Telemetry
                 Humidity = f.Float("RelativeHumidity"),
                 LapLastLapTime = f.Float("LapLastLapTime"),
                 LapBestLapTime = f.Float("LapBestLapTime"),
+                DeltaBest = LapDelta.FromFrame(f, "LapDeltaToBestLap"),
+                DeltaSessionBest = LapDelta.FromFrame(f, "LapDeltaToSessionBestLap"),
+                DeltaOptimal = LapDelta.FromFrame(f, "LapDeltaToOptimalLap"),
                 Speed = f.Float("Speed"),
                 Incidents = f.Int("PlayerCarMyIncidentCount"),
                 CarIdxLap = f.IntArray("CarIdxLap", MaxCars),

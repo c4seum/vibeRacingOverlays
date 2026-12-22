@@ -34,6 +34,7 @@ namespace vibeRacingOverlays.Data.Telemetry
         static readonly string[] First = { "Jasper", "Juha-Pekka", "Joshua", "William", "Tyson", "Matt", "Denis", "Casey", "Ahmed", "Pablo", "Lars", "Sven", "Marco", "Kevin", "Tom", "Bas", "Nick", "Luca", "Felix", "Jonas", "Rik", "Pieter", "Anna", "Sophie", "Emma", "Noah" };
         static readonly string[] Last = { "de Vries", "Jansen", "Bakker", "Visser", "Smit", "Meijer", "Mulder", "Bos", "Vos", "Peters", "Hendriks", "Dekker", "Brouwer", "Koster", "Groen", "Schouten", "Huisman", "Kramer", "Verhoeven", "Post", "Kuipers", "Veenstra", "Prins", "Blom" };
         static readonly string[] Gt3Cars = { "Porsche 911 GT3 R (992)", "BMW M4 GT3", "Ferrari 296 GT3", "Mercedes-AMG GT3 2020", "Audi R8 LMS EVO II GT3", "Lamborghini Huracan GT3 EVO", "McLaren 720S GT3 EVO", "Ford Mustang GT3", "Aston Martin Vantage GT3 EVO", "Chevrolet Corvette Z06 GT3.R", "Acura NSX GT3 EVO 22" };
+        static readonly string[] GtpCars = { "Porsche 963 GTP", "BMW M Hybrid V8", "Cadillac V-Series.R GTP", "Ferrari 499P" };
         static readonly string[] Gt4Cars = { "Porsche 718 Cayman GT4 Clubsport MR", "BMW M4 G82 GT4", "Mercedes-AMG GT4", "Aston Martin Vantage GT4", "McLaren 570S GT4", "Toyota GR Supra GT4" };
         static readonly string[] Lics = { "R", "D", "C", "B", "A", "P" };
         static readonly uint[] LicColors = { 0xd62d20, 0xf07d14, 0xf2c318, 0x3db04b, 0x1e6fe0, 0x000000 };
@@ -53,13 +54,17 @@ namespace vibeRacingOverlays.Data.Telemetry
 
         readonly bool multiClass;
         readonly bool practice;
+        readonly bool events;
 
         /// <param name="multiClass">true: GT3 + GT4 field, false: GT3 only.</param>
         /// <param name="practice">true: a practice session (ranked by fastest lap via the session results, some cars without a time).</param>
-        public DemoSource(bool multiClass = true, bool practice = false)
+        /// <param name="events">true: flags come and go, and with multiClass a GTP class laps the player. Off by default: it changes the
+        /// standings and the header flags, which the other widgets' previews don't want.</param>
+        public DemoSource(bool multiClass = true, bool practice = false, bool events = false)
         {
             this.multiClass = multiClass;
             this.practice = practice;
+            this.events = events;
             BuildField();
         }
 
@@ -164,6 +169,8 @@ namespace vibeRacingOverlays.Data.Telemetry
                 lapping = cars[2];
                 lapped = cars[cars.Count - 2];
             }
+            // after the lapping / lapped cars are picked and the random numbers are drawn, so the rest of the field stays the same
+            if (events && multiClass) AddFasterClass(idx);
 
             var grid = cars.OrderBy(c => -c.Progress).ToList();
             for (int i = 0; i < grid.Count; i++)
@@ -174,6 +181,66 @@ namespace vibeRacingOverlays.Data.Telemetry
 
             // one car gets towed back to the pits halfway through, to show the TOW state
             if (!practice) cars[5].TowUntil = -2;
+        }
+
+        const double GtpLap = 122.0;
+
+        /// <summary>
+        /// Six pairs of GTPs spread around the lap: every three minutes or so two of them, a second apart, come up behind
+        /// the player. The first pair is timed to be a few seconds behind when the fast-forward ends.
+        /// </summary>
+        void AddFasterClass(int idx)
+        {
+            session.NumCarClasses = 3;
+            var me = cars[playerIdx];
+            double playerAtStart = me.Progress + StartTime / me.Pace;
+            for (int i = 0; i < 12; i++, idx++)
+            {
+                string name = "Prototype " + (i + 1);
+                session.Drivers[idx] = new DriverEntry
+                {
+                    CarIdx = idx, UserId = 100000 + idx, UserName = name, AbbrevName = name, Initials = "P",
+                    CarNumber = (i + 1).ToString(), CarNumberRaw = i + 1, CarScreenName = GtpCars[i % GtpCars.Length], CarScreenNameShort = GtpCars[i % GtpCars.Length],
+                    CarPath = GtpCars[i % GtpCars.Length].ToLowerInvariant().Replace(" ", ""),
+                    CarClassId = 4029, CarClassShortName = "GTP", CarClassColor = 0xff5888, CarClassEstLapTime = GtpLap,
+                    IRating = 5200 - i * 130, LicString = "A 3.50", LicColor = LicColors[Math.Min(5, LicColors.Length - 1)],
+                };
+                double behind = (4 + i % 2 * 1.2) / me.Pace + i / 2 / 6.0;   // laps behind the player on track
+                cars.Add(new Car
+                {
+                    Idx = idx, ClassId = 4029, Pace = GtpLap, LapTime = GtpLap, PitLap = 9 + i / 2,
+                    Progress = playerAtStart + 1 - behind - StartTime / GtpLap,
+                });
+            }
+        }
+
+        // what iRacing shows the player, in turns of 8 s with green in between; the caution bits stay out (they'd spoil the fuel laps)
+        static readonly SessionFlags[] FlagTour =
+        {
+            SessionFlags.Blue, SessionFlags.Yellow | SessionFlags.YellowWaving, SessionFlags.Yellow | SessionFlags.Blue, SessionFlags.Debris,
+            SessionFlags.Furled, SessionFlags.Black, SessionFlags.Repair, SessionFlags.White, SessionFlags.Checkered,
+        };
+        const SessionFlags DriverFlagBits = SessionFlags.Black | SessionFlags.Disqualify | SessionFlags.Furled | SessionFlags.Repair;
+
+        SessionFlags EventFlags()
+        {
+            if (!events || !WarmedUp) return 0;
+            int turn = (int)((simTime - StartTime) / 8);
+            return turn % 2 == 0 ? FlagTour[turn / 2 % FlagTour.Length] : 0;
+        }
+
+        /// <summary>
+        /// A believable delta: wins and loses time through the lap and ends exactly at the lap's difference to the
+        /// reference. Not valid without a reference lap or in the pits, like iRacing.
+        /// </summary>
+        static LapDelta Delta(Car c, double frac, double reference, bool valid)
+        {
+            if (!valid || reference <= 0) return new LapDelta();
+            double end = c.LapTime - reference;
+            double w1 = 2 * Math.PI * 3, w2 = 2 * Math.PI * 7;
+            double d = end * frac + 0.18 * Math.Sin(w1 * frac) + 0.06 * Math.Sin(w2 * frac);
+            double perLap = end + 0.18 * w1 * Math.Cos(w1 * frac) + 0.06 * w2 * Math.Cos(w2 * frac);
+            return new LapDelta { Valid = true, Seconds = (float)d, Rate = (float)(perLap / c.LapTime) };
         }
 
         void Step(double dt)
@@ -263,7 +330,7 @@ namespace vibeRacingOverlays.Data.Telemetry
             {
                 SessionTime = simTime, SessionNum = 0,
                 SessionState = simTime < RaceLength ? SessionState.Racing : SessionState.Checkered,
-                SessionFlags = SessionFlags.Green,
+                SessionFlags = EventFlags() == 0 ? SessionFlags.Green : EventFlags(),
                 SessionTimeRemain = Math.Max(0, RaceLength - simTime), SessionLapsRemain = 32767,
                 SessionTimeOfDay = 13 * 3600 + (float)simTime,
                 PlayerCarIdx = playerIdx, IsOnTrack = true, FuelLevel = fuel, TrackTemp = 32.4f, AirTemp = 21.3f, Humidity = 0.55f,
@@ -315,6 +382,11 @@ namespace vibeRacingOverlays.Data.Telemetry
                     s.LapLastLapTime = c.Last;
                     s.LapBestLapTime = c.Best;
                     s.Speed = inPit ? 0 : 62f;
+                    bool timed = c.Best > 0 && !pitLane;
+                    s.DeltaSessionBest = Delta(c, frac, c.Best, timed);
+                    s.DeltaBest = Delta(c, frac, c.Best - 0.35, timed);      // an older, quicker lap
+                    s.DeltaOptimal = Delta(c, frac, c.Best - 0.6, timed);
+                    if (events) s.CarIdxSessionFlags[ci] = (int)(EventFlags() & DriverFlagBits);
                 }
             }
             // unused slots

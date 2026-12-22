@@ -148,6 +148,8 @@ namespace vibeRacingOverlays.Data.Model
         public bool PlayerSessionDone;
         public SessionState State;
         public SessionFlags Flags;
+        /// <summary>The player's live delta to their best lap ever, best lap of this session and optimal lap (best sectors).</summary>
+        public LapDelta DeltaBest, DeltaSessionBest, DeltaOptimal;
         public string TrackName = "";
         public double TrackLengthKm;
         public float TrackTemp;

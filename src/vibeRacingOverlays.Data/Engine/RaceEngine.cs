@@ -203,6 +203,9 @@ namespace vibeRacingOverlays.Data.Engine
             snap.InCar = s.IsOnTrack;
             snap.State = s.SessionState;
             snap.Flags = s.SessionFlags;
+            snap.DeltaBest = s.DeltaBest;
+            snap.DeltaSessionBest = s.DeltaSessionBest;
+            snap.DeltaOptimal = s.DeltaOptimal;
             snap.TrackName = session.TrackDisplayName;
             snap.TrackLengthKm = session.TrackLengthKm;
             snap.TrackTemp = s.TrackTemp;
