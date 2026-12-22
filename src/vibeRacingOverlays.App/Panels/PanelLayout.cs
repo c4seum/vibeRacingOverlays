@@ -19,7 +19,7 @@ namespace vibeRacingOverlays.App.Panels
     {
         /// <summary>The box the content fills. The drawing can be lower: Standings with fewer cars than rows.</summary>
         public int Width, Height;
-        /// <summary>The smallest box for the chosen content.</summary>
+        /// <summary>The smallest box for the chosen content; Own size: the smallest width at this height and the smallest height at this width.</summary>
         public int MinWidth, MinHeight;
         public float TextSize;
     }
@@ -40,8 +40,17 @@ namespace vibeRacingOverlays.App.Panels
             float text = Math.Max(min, Math.Min(StyleTokens.MaxText * px, (float)ws.TextSize));
             Fitted f;
             var tight = new Metrics(s, min, px, 0, 0);
-            var smallest = plans.Select(p => (W: p.NeedWidth(tight), H: p.NeedHeight(tight))).OrderBy(x => x.W * x.H).First();
-            if (ws.SizeMode == SizeMode.Own && ws.Width > 0 && ws.Height > 0) f = Fit(plans, s, px, Math.Max(ws.Width, smallest.W), Math.Max(ws.Height, smallest.H));
+            var needs = plans.Select(p => (W: p.NeedWidth(tight), H: p.NeedHeight(tight))).OrderBy(x => x.W * x.H).ToList();
+            var smallest = needs[0];
+            if (ws.SizeMode == SizeMode.Own && ws.Width > 0 && ws.Height > 0)
+            {
+                // a box is big enough when one arrangement fits it (a flat row or a narrow column); if none does, the one that needs the least extra
+                var near = needs.OrderBy(n => Math.Max(0, n.W - ws.Width) + Math.Max(0, n.H - ws.Height)).First();
+                float w = Math.Max(ws.Width, near.W), h = Math.Max(ws.Height, near.H);
+                f = Fit(plans, s, px, w, h);
+                // how narrow it can get at this height, and how low at this width
+                smallest = (needs.Where(n => n.H <= h).Min(n => n.W), needs.Where(n => n.W <= w).Min(n => n.H));
+            }
             else
             {
                 var m = new Metrics(s, text, px);
