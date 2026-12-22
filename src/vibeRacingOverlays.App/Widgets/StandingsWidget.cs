@@ -147,7 +147,7 @@ namespace vibeRacingOverlays.App.Widgets
                 LastLapColumn(true, race ? "1" : "3"),
                 new ColumnDef("best", "Best lap", "BEST", 62, !race, Align.Right).Fit(f => "8:88." + Digits(f)).WithFormats("3", LapDecimals),
                 new ColumnDef("tire", "Tire compound", "TIRE", 22, false, Align.Center)
-                    .WithFormats("differ", ("differ", "Only when mixed"), ("always", "Always")),
+                    .WithFormats("differ", ("differ", "Empty if all same"), ("hide", "Hide if all same"), ("always", "Always")),
                 new ColumnDef("pit", "Pit status and flags", "PIT", 42, true, Align.Center).Fit("TOW", Small, 10),
                 new ColumnDef("stint", "Laps in stint", "STINT", 32, race, Align.Right).Fit("88"),
             };
@@ -253,6 +253,22 @@ namespace vibeRacingOverlays.App.Widgets
 
         public StandingsWidget(StandingsSettings s) : base(s) { this.s = s; }
 
+        const double TireHold = 60;
+        double mixedAt = double.NegativeInfinity;
+
+        /// <summary>
+        /// "Hide if all same": the tire column is there while the cars on track are on different tires, and a minute longer.
+        /// So one car that leaves the track and comes back doesn't change the width of the widget each time.
+        /// </summary>
+        bool Shows(ColumnConfig c, RaceSnapshot snap)
+        {
+            if (c.Key != "tire" || c.Format != "hide") return true;
+            // cars of which iRacing doesn't know the tires (-1) say nothing
+            if (snap.Cars.Where(x => x.InWorld && x.TireCompound >= 0).Select(x => x.TireCompound).Distinct().Skip(1).Any()) mixedAt = snap.SessionTime;
+            double since = snap.SessionTime - mixedAt;
+            return since >= 0 && since < TireHold;   // the time starts over in the next session
+        }
+
         static int Dec(ColumnConfig c, int fallback)
         {
             int d;
@@ -265,7 +281,7 @@ namespace vibeRacingOverlays.App.Widgets
             bool multi = snap.Classes.Count > 1;
             compoundsDiffer = snap.Cars.Where(c => c.InWorld).Select(c => c.TireCompound).Distinct().Count() > 1;
             float fs = (float)s.FontSize, rh = s.RowHeight, sp = Math.Max(0, s.ColumnSpacing);
-            var cols = TableColumns.Resolve(pr.Columns.Where(c => c.Enabled && (multi || c.Key != "classbar")), pr.AvailableColumns, fs, pr.ShowColumnTitles);
+            var cols = TableColumns.Resolve(pr.Columns.Where(c => c.Enabled && (multi || c.Key != "classbar") && Shows(c, snap)), pr.AvailableColumns, fs, pr.ShowColumnTitles);
             float width = Pad * 2 + cols.Sum(c => c.Width) + sp * Math.Max(0, cols.Count - 1);
             float y = 0;
 
@@ -472,7 +488,7 @@ namespace vibeRacingOverlays.App.Widgets
                 case "tire":
                     // iRacing reports a compound index per car; the names ("Hard", "Wet") only come for the player's car,
                     // so other car types in a multiclass field may show a best guess
-                    if (c.TireCompound >= 0 && c.InWorld && (col.Format == "always" || compoundsDiffer))
+                    if (c.TireCompound >= 0 && c.InWorld && (col.Format == "always" || col.Format == "hide" || compoundsDiffer))
                     {
                         string tireName;
                         if (!snap.TireNames.TryGetValue(c.TireCompound, out tireName) || string.IsNullOrEmpty(tireName)) tireName = c.TireCompound == 0 ? "Dry" : "Wet";

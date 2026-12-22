@@ -625,7 +625,7 @@ namespace vibeRacingOverlays.App.UI
                 { "Pit status and flags", "PIT, TOW, OUT (out lap), number of stops, and the flags: black flag, furled black flag (warning), meatball (repair), DQ" },
                 { "Laps in stint", "Laps since the car's last pit stop" },
                 { "Laps completed", "Number of laps the car has completed" },
-                { "Tire compound", "The tyres the car is on, when compounds differ in the field" },
+                { "Tire compound", "The tires each car is on. While everyone has the same: an empty column, no column at all (it comes back as soon as the tires differ), or always shown" },
                 { "Relative time", "Seconds ahead (+) or behind (-) you on track" },
                 { "Push what follows to the right", "Items below this one are aligned to the right of the header bar" },
                 { "Widget name", "The display name of the widget" },

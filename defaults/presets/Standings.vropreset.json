@@ -119,7 +119,7 @@
           "Key": "tire",
           "Enabled": true,
           "Width": 22,
-          "Format": "always"
+          "Format": "hide"
         }
       ],
       "Header": [
@@ -310,7 +310,7 @@
           "Key": "tire",
           "Enabled": true,
           "Width": 22,
-          "Format": "always"
+          "Format": "hide"
         }
       ],
       "Header": [

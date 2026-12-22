@@ -185,7 +185,7 @@ namespace vibeRacingOverlays.App.Panels
                 case "tire":
                     // iRacing reports a compound index per car; the names ("Hard", "Wet") only come for the player's car,
                     // so other car types in a multiclass field may show a best guess
-                    if (c.TireCompound < 0 || !c.InWorld || col.Format != "always" && !compoundsDiffer) break;
+                    if (c.TireCompound < 0 || !c.InWorld || col.Format != "always" && col.Format != "hide" && !compoundsDiffer) break;
                     string name;
                     if (!snap.TireNames.TryGetValue(c.TireCompound, out name) || string.IsNullOrEmpty(name)) name = c.TireCompound == 0 ? "Dry" : "Wet";
                     float d = Math.Min(Math.Min(w, m.Of(1.3f)), h - 3), dx = x + Metrics.Round((w - d) / 2);
