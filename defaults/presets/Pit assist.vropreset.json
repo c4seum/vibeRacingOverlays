@@ -1,0 +1,28 @@
+{
+  "Format": "vibeRacingOverlays.preset",
+  "AppVersion": "1.6.0",
+  "Name": "Pit assist",
+  "Widget": {
+    "type": "pitassist",
+    "TypeName": "Pit assist",
+    "ShowStatus": true,
+    "Unit": "Kmh",
+    "EmphasiseFrom": 50,
+    "Parts": [
+      { "Key": "box", "Enabled": true },
+      { "Key": "speed", "Enabled": true },
+      { "Key": "limiter", "Enabled": true },
+      { "Key": "throttle", "Enabled": false },
+      { "Key": "clutch", "Enabled": false }
+    ],
+    "Title": "Pit assist",
+    "BackgroundOpacity": 0.9,
+    "RefreshHz": 10,
+    "Show": "InCar",
+    "Font": "Lexend",
+    "TextWeight": "SemiBold",
+    "Style": "Klasse",
+    "SizeMode": "Fit",
+    "TextSize": 20
+  }
+}
