@@ -1,0 +1,27 @@
+{
+  "Format": "vibeRacingOverlays.preset",
+  "AppVersion": "1.0.0",
+  "Id": "5e8b21c7",
+  "Name": "Weather",
+  "Widget": {
+    "type": "weather",
+    "TypeName": "Weather",
+    "Values": [
+      { "Key": "tracktemp", "Enabled": true, "Width": 0, "Format": "C1" },
+      { "Key": "airtemp", "Enabled": true, "Width": 0, "Format": "C1" },
+      { "Key": "wetness", "Enabled": true, "Width": 0, "Format": null },
+      { "Key": "rain", "Enabled": true, "Width": 0, "Format": null },
+      { "Key": "humidity", "Enabled": true, "Width": 0, "Format": "0" },
+      { "Key": "wind", "Enabled": true, "Width": 0, "Format": "kmh" }
+    ],
+    "Title": "Weather",
+    "Style": "Klasse",
+    "SizeMode": "Fit",
+    "TextSize": 15,
+    "BackgroundOpacity": 0.9,
+    "RefreshHz": 2,
+    "Show": "InCar",
+    "Font": "Lexend",
+    "TextWeight": "SemiBold"
+  }
+}
