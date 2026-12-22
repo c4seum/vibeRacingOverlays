@@ -186,12 +186,19 @@ Everything below was only tested with a fake sender; no message was ever sent to
 
 - In the car, press the hotkey: does the amount appear in the pit menu (F-key black box) and does the widget say "Pit fuel set: .. L"? How long does "Sending" stay?
 - Does it work while driving, in the pit lane and in the pit box, and are the tires, tear-off and fast repair unchanged?
-- With iRacing set to gallons: is `PitSvFuel` still in litres and within 0.5 L of what was sent (otherwise the widget says "Set .. L, not ..")?
+- With iRacing set to gallons: is the confirmation still right? (In recorded races `PitSvFuel` is in litres: 45.00 set, 44.8 L added.)
 - An amount bigger than the room left in the tank: does iRacing keep it or lower it?
 - A car with a fuel limit (`DriverCarMaxFuelPct` below 1): is the maximum right?
 - With *No refuel needed*, the pit menu must stay as it was.
 - Out of the car, in the garage and in a replay: nothing may be sent.
 - If iRacing runs as administrator and the app doesn't, Windows blocks the message: the widget must then say "Pit fuel NOT set".
+
+### Fuel calculator: laps in race
+Checked by replaying five recorded one-hour races (own car real, leader simulated); not yet seen live.
+
+- On the grid and the pace lap of a timed race: the whole race plus the rest of the pace lap, about the same as Kapps. The first two or three laps may show a few laps too many (iRacing's own lap time estimate is fast), not too few.
+- Compare with Kapps next to each other at the same line crossing: laps to go, average, refuel (ours includes the safety margin), fuel at the end.
+- Multiclass and being lapped: only checked with calculated examples.
 
 ### Switch layouts automatically
 - An event with practice, qualifying and race: one switch per session, also when iRacing closes and opens the sim in between (the last session counts for up to 2 minutes while iRacing is away).

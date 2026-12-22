@@ -44,6 +44,11 @@ Versions: the last digit is for fixes only, the middle digit for new features.
 - Klasse and Focus, *Own size*: a widget with more than one arrangement can now be made as narrow or as low as any of them allows (the Fuel calculator too).
 - The demo car now brakes, turns and accelerates like a driver, with 11 braking zones a lap.
 
+### Fixed
+- Fuel calculator: **Laps in race** (and so the refuel amount) was wrong at the start of a timed race: on the grid and the pace lap it showed less than 1 lap instead of the whole race, and during lap 3 it could be up to 4 laps short, because the slow first lap was taken as the pace.
+- Fuel calculator: the winner no longer sees one more lap to go after taking the checkered flag.
+- Fuel calculator: values are rounded to the safe side in every style, also in your existing widgets. Refuel and laps in race go up; fuel level, laps left and fuel at the end go down. (Table and Classic rounded to the nearest 0.01, laps in race to the nearest 0.1.)
+
 ## [1.5.0] - 2026-10-27
 
 ### Added
