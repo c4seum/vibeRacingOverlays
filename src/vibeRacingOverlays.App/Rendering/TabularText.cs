@@ -16,6 +16,8 @@ namespace vibeRacingOverlays.App.Rendering
             public Drawing Drawing;
             public double Width;
             public double Height;
+            /// <summary>From the top of the line to the line the letters stand on.</summary>
+            public double Baseline;
         }
 
         readonly Dictionary<(double, bool), double> digitWidths = new Dictionary<(double, bool), double>();
@@ -58,6 +60,9 @@ namespace vibeRacingOverlays.App.Rendering
             { MaxLineCount = 1, Trimming = TextTrimming.None };
         }
 
+        /// <summary>Height of the capitals (and digits) at this size.</summary>
+        public double CapHeight(double size, bool isBold) { return Face(isBold).CapsHeight * size; }
+
         double DigitWidth(double size, bool isBold)
         {
             double w;
@@ -91,7 +96,7 @@ namespace vibeRacingOverlays.App.Rendering
             if (cache.TryGetValue(key, out l)) return l;
             if (cache.Count > 6000) cache.Clear();
 
-            double dw = DigitWidth(size, isBold), x = 0, h = 0;
+            double dw = DigitWidth(size, isBold), x = 0, h = 0, line = 0;
             var group = new DrawingGroup();
             using (var dc = group.Open())
             {
@@ -103,6 +108,7 @@ namespace vibeRacingOverlays.App.Rendering
                         var ft = Plain(text[i].ToString(), size, isBold, brush);
                         dc.DrawText(ft, new Point(Snap(x + (dw - ft.WidthIncludingTrailingWhitespace) / 2), 0));   // centred in its cell, on a whole pixel
                         h = Math.Max(h, ft.Height);
+                        line = Math.Max(line, ft.Baseline);
                         x += dw; i++;
                         continue;
                     }
@@ -111,11 +117,12 @@ namespace vibeRacingOverlays.App.Rendering
                     var run = Plain(text.Substring(start, i - start), size, isBold, brush);
                     dc.DrawText(run, new Point(Snap(x), 0));
                     h = Math.Max(h, run.Height);
+                    line = Math.Max(line, run.Baseline);
                     x += run.WidthIncludingTrailingWhitespace;
                 }
             }
             group.Freeze();
-            l = new Layout { Drawing = group, Width = x, Height = h > 0 ? h : Plain("0", size, isBold, brush).Height };
+            l = new Layout { Drawing = group, Width = x, Height = h > 0 ? h : Plain("0", size, isBold, brush).Height, Baseline = line };
             cache[key] = l;
             return l;
         }

@@ -79,8 +79,7 @@ namespace vibeRacingOverlays.App.UI
         static Surface InitSurface()
         {
             var s = new Surface();
-            TextOptions.SetTextFormattingMode(s, TextFormattingMode.Display);
-            TextOptions.SetTextRenderingMode(s, TextRenderingMode.Grayscale);
+            SoftText.Apply(s);
             return s;
         }
         readonly TextBlock empty = new TextBlock { Text = "No data for this widget in the selected source.", Margin = new Thickness(0, 8, 0, 8) };

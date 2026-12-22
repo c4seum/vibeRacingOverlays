@@ -19,6 +19,7 @@ Ideas, suggestions and checks that are still open (state of 2026-12-22, after v1
 - **GitHub Actions**: the release action still runs on Node 20 (only a warning for now); update when a newer major version exists.
 
 ## To test in iRacing / with the wheel
+- **Soft text** in the sim, on the triple screens.
 - **Wheel buttons**: short press, hold and repeat on a real button.
 - **`--zorder-log`** in iRacing's display modes (full screen, windowed, borderless): do the widgets stay on top?
 - **Fuel (v1.5.0)**: the P/Q average on the grid; does lap 1 count at the start (also when the green comes late); Reset average in the middle of a lap; fuel at end shows 0.00 in red when short.

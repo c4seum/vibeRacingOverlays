@@ -16,7 +16,7 @@ namespace vibeRacingOverlays.App.Rendering
         {
             public Drawing Drawing;
             public FormattedText Trimmed;
-            public double Width, Height;
+            public double Width, Height, Baseline;
         }
 
         public WpfRenderer(string font)
@@ -87,12 +87,12 @@ namespace vibeRacingOverlays.App.Rendering
                     var ft = tabular.Plain(op.Text, op.FontSize, op.Bold, brush);
                     ft.MaxTextWidth = op.W;
                     ft.Trimming = TextTrimming.CharacterEllipsis;
-                    p = new Placed { Trimmed = ft, Width = Math.Min(ft.WidthIncludingTrailingWhitespace, op.W), Height = ft.Height };
+                    p = new Placed { Trimmed = ft, Width = Math.Min(ft.WidthIncludingTrailingWhitespace, op.W), Height = ft.Height, Baseline = ft.Baseline };
                     texts[key] = p;
                     return p;
                 }
             }
-            p = new Placed { Drawing = l.Drawing, Width = l.Width, Height = l.Height };
+            p = new Placed { Drawing = l.Drawing, Width = l.Width, Height = l.Height, Baseline = l.Baseline };
             texts[key] = p;
             return p;
         }
@@ -149,9 +149,10 @@ namespace vibeRacingOverlays.App.Rendering
                     double w = op.W > 0 ? Math.Min(t.Width, op.W) : t.Width;
                     double x = op.Align == Align.Right ? op.X + op.W - w : op.Align == Align.Center ? op.X + (op.W - w) / 2 : op.X;
                     double y = op.Y + (op.H - t.Height) / 2;
-                    // on whole pixels: text between pixels is smeared over two, so strokes look thinner and uneven
+                    // the line the letters stand on lies on a whole pixel: between pixels their feet are smeared over two.
+                    // The letters themselves aren't fitted to the pixels (SoftText), that made steps in round shapes
                     x = tabular.Snap(x);
-                    y = tabular.Snap(y);
+                    y = tabular.Snap(y + t.Baseline) - t.Baseline;
                     if (t.Trimmed != null) { dc.DrawText(t.Trimmed, new Point(x, y)); continue; }
                     dc.PushTransform(new TranslateTransform(x, y));
                     dc.DrawDrawing(t.Drawing);

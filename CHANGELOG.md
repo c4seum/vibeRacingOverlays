@@ -6,6 +6,9 @@ Versions: the last digit is for fixes only, the middle digit for new features.
 
 ## [Unreleased]
 
+### Changed
+- **Softer text in all widgets**, also your existing ones: letters are no longer forced to the pixel grid, which made them look sharp and uneven. Sizes and positions stay the same.
+
 ## [1.5.0] - 2026-10-27
 
 ### Added

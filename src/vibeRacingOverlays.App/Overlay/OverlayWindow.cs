@@ -59,8 +59,8 @@ namespace vibeRacingOverlays.App.Overlay
             Top = widget.Settings.Y;
             Width = 10; Height = 10;
             Content = surface;
-            TextOptions.SetTextFormattingMode(this, TextFormattingMode.Display);
-            TextOptions.SetTextRenderingMode(this, TextRenderingMode.Grayscale);
+            SoftText.Apply(this);
+            SoftText.Apply(surface);
             RenderOptions.SetEdgeMode(surface, EdgeMode.Unspecified);
 
             MouseLeftButtonDown += (s, e) =>
