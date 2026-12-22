@@ -1,0 +1,34 @@
+{
+  "Format": "vibeRacingOverlays.preset",
+  "AppVersion": "1.6.0",
+  "Name": "Corner speed",
+  "Widget": {
+    "type": "cornerspeed",
+    "TypeName": "Corner speed",
+    "Unit": "Kmh",
+    "ShowList": false,
+    "ListRows": 6,
+    "Values": [
+      { "Key": "corner", "Enabled": true },
+      { "Key": "low", "Enabled": true },
+      { "Key": "lowdiff", "Enabled": true },
+      { "Key": "brake", "Enabled": true },
+      { "Key": "brakediff", "Enabled": true }
+    ],
+    "ListColumns": [
+      { "Key": "low", "Enabled": true },
+      { "Key": "lowdiff", "Enabled": true },
+      { "Key": "brake", "Enabled": true },
+      { "Key": "brakediff", "Enabled": true }
+    ],
+    "Title": "Corner speed",
+    "BackgroundOpacity": 0.9,
+    "RefreshHz": 4,
+    "Show": "InCar",
+    "Font": "Lexend",
+    "TextWeight": "SemiBold",
+    "Style": "Klasse",
+    "SizeMode": "Fit",
+    "TextSize": 16
+  }
+}
