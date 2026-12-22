@@ -1,0 +1,31 @@
+{
+  "Format": "vibeRacingOverlays.preset",
+  "AppVersion": "1.5.0",
+  "Name": "Inputs",
+  "Widget": {
+    "type": "inputs",
+    "TraceSeconds": 8,
+    "TraceClutch": false,
+    "TraceSteering": false,
+    "SpeedUnit": "Kmh",
+    "Parts": [
+      { "Key": "trace", "Enabled": true },
+      { "Key": "throttle", "Enabled": true },
+      { "Key": "brake", "Enabled": true },
+      { "Key": "clutch", "Enabled": false },
+      { "Key": "gear", "Enabled": true },
+      { "Key": "speed", "Enabled": true },
+      { "Key": "steering", "Enabled": false }
+    ],
+    "Title": "Inputs",
+    "Enabled": true,
+    "BackgroundOpacity": 0.9,
+    "RefreshHz": 20,
+    "Show": "InCar",
+    "Font": "Lexend",
+    "TextWeight": "SemiBold",
+    "Style": "Klasse",
+    "SizeMode": "Fit",
+    "TextSize": 18
+  }
+}
