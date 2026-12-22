@@ -455,13 +455,16 @@ namespace vibeRacingOverlays.Data.Engine
             return session.TrackLengthKm > 0 ? session.TrackLengthKm * 25 : 90; // ~145 km/h average as a last resort
         }
 
-        /// <summary>Expected lap time of a car: its clean-lap pace, else its last / best lap, else the class reference.</summary>
+        /// <summary>Expected lap time of a car: its clean-lap pace, else the fastest of its last / best lap, iRacing's estimate for the car and the class reference.</summary>
         static double LapTimeEstimate(CarInfo c, ClassStandings cs)
         {
             if (c.PaceLap > 0) return c.PaceLap;
-            if (c.LastLap > 0) return c.LastLap;
-            if (c.BestLap > 0) return c.BestLap;
-            return cs != null ? cs.EstLapTime : 0;
+            // no clean lap yet: the only lap time is the slow lap 1 (or an out lap), which made the race look laps
+            // shorter than it is. The fastest of what is known errs on the side of a lap too many, not too few
+            double est = 0;
+            foreach (double t in new[] { c.LastLap, c.BestLap, c.Driver != null && c.Driver.CarClassEstLapTime > 10 ? c.Driver.CarClassEstLapTime : 0, cs != null ? cs.EstLapTime : 0 })
+                if (t > 0 && (est <= 0 || t < est)) est = t;
+            return est;
         }
 
         void BuildRelative(RaceSnapshot snap, TelemetryState s)
@@ -552,11 +555,14 @@ namespace vibeRacingOverlays.Data.Engine
             var sess = session.Session(s.SessionNum);
             bool timed = sess != null && sess.TimeLimit > 0 && s.SessionTimeRemain < 7 * 24 * 3600;
             double timeRemain = s.SessionTimeRemain;
+            if (snap.IsRace && timed) timeRemain = RaceDistance.RaceTimeRemain(s.SessionState >= SessionState.Racing, timeRemain, sess.TimeLimit);
 
             // checkered flag is out: everybody finishes at their next line crossing (remembered, so it's 0 once you're over the line)
             if (s.SessionState >= SessionState.Checkered)
             {
-                if (double.IsNaN(checkeredTarget)) checkeredTarget = Math.Ceiling(playerProgress);
+                // the winner crossed the line just now: that is his finish, not one more lap
+                bool won = snap.IsRace && overallLeader == p && playerProgress - Math.Floor(playerProgress) < 0.02;
+                if (double.IsNaN(checkeredTarget)) checkeredTarget = won ? Math.Floor(playerProgress) : Math.Ceiling(playerProgress);
                 f.LapsToGo = Math.Max(0, checkeredTarget - playerProgress);
                 return;
             }
@@ -576,7 +582,7 @@ namespace vibeRacingOverlays.Data.Engine
             double leaderProgress = Math.Max(-1, overallLeader.Progress);
             double leaderToGo = RaceDistance.LeaderLapsToGo(snap.TotalLaps, timed, timeRemain, leaderProgress, leaderLap);
             if (leaderToGo < 0) return;
-            f.LapsToGo = RaceDistance.CarLapsToGo(leaderToGo, leaderLap, playerProgress, playerLap);
+            f.LapsToGo = RaceDistance.CarLapsToGo(leaderToGo, leaderProgress, leaderLap, playerProgress, playerLap);
         }
 
         double checkeredTarget = double.NaN;   // the player's finish line crossing once the checkered flag is out

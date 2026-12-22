@@ -217,9 +217,9 @@ namespace vibeRacingOverlays.App.Widgets
 
             // top row: level, laps to go, pit indicator, clock
             dl.Text(x[0], y, colW, lblH, "Fuel Level", label, White);
-            dl.Text(x[0], y + lblH, colW, valH, Fmt.Num(f.Level, "0.00"), big, White);
+            dl.Text(x[0], y + lblH, colW, valH, Cut(f.Level, 2), big, White);
             dl.Text(x[1], y, colW, lblH, "Laps in Race", label, White);
-            dl.Text(x[1], y + lblH, colW, valH, f.LapsToGo >= 0 ? Fmt.Num(f.LapsToGo, "0.0") : "-", big, White);
+            dl.Text(x[1], y + lblH, colW, valH, f.LapsToGo >= 0 ? Up(f.LapsToGo) : "-", big, White);
             DrawPit(dl, f, x[2] + colW * 0.12f, y + lblH * 0.4f, colW * 0.62f, valH * 0.8f, label * 1.15f);
             dl.Text(x[3], y, colW, lblH, s.Clock == ClockSource.RealTime ? "Clock 24h" : "Sim time", label, White);
             string clock = s.Clock == ClockSource.RealTime ? DateTime.Now.ToString("HH:mm") : TimeSpan.FromSeconds(snap.TimeOfDay).ToString(@"hh\:mm");
@@ -267,10 +267,10 @@ namespace vibeRacingOverlays.App.Widgets
                 return;
             }
             dl.Text(x[0], vy, colW, valH, Fmt.Num(perLap, "0.00"), big, color);
-            dl.Text(x[1], vy, colW, valH, Fmt.Num(f.LapsRemaining(perLap), "0.00"), big, color);
+            dl.Text(x[1], vy, colW, valH, Cut(f.LapsRemaining(perLap), 2), big, color);
             if (f.LapsToGo >= 0)
             {
-                dl.Text(x[2], vy, colW, valH, Fmt.Num(f.Refuel(perLap, s.Margin), "0.00"), big, color);
+                dl.Text(x[2], vy, colW, valH, Up(f.Refuel(perLap, s.Margin), 2), big, color);
                 int stops = f.StopsNeeded(perLap, s.Margin);
                 // "0 stops" too; but not when the tank size is unknown and fuel is still needed (that would read as 0)
                 bool known = f.MaxFuel > 0 || f.Refuel(perLap, s.Margin) <= 0;
@@ -278,7 +278,7 @@ namespace vibeRacingOverlays.App.Widgets
                     dl.Text(stopsX, vy, stopsW, valH, stops.ToString(), big, color);
                 double end = f.FuelAtEnd(perLap);
                 // never below 0: what you are short of is the refuel amount; red says you are short
-                dl.Text(x[3], vy, colW, valH, Fmt.Num(Math.Max(0, end), "0.00"), big, end < 0 ? Red : color);
+                dl.Text(x[3], vy, colW, valH, Cut(end, 2), big, end < 0 ? Red : color);
             }
         }
 
@@ -304,7 +304,7 @@ namespace vibeRacingOverlays.App.Widgets
                         break;
                     // "Stint avg (4)": number of valid laps since the last pit stop
                     case "stint": list.Add(("Stint avg" + (f.StintValidLaps > 0 ? " (" + f.StintValidLaps + ")" : ""), f.StintAvgPerLap, Argb.Parse(s.StintColor))); break;
-                    case "custom": list.Add((s.CustomPerLap > 0 ? "Custom" : "Custom (avg)", s.CustomPerLap > 0 ? s.CustomPerLap : Math.Round(Avg(f), 2), Argb.Parse(s.CustomColor))); break;
+                    case "custom": list.Add((s.CustomPerLap > 0 ? "Custom" : "Custom (avg)", s.CustomPerLap > 0 ? s.CustomPerLap : Avg(f), Argb.Parse(s.CustomColor))); break;
                 }
             }
             return list;
@@ -336,7 +336,7 @@ namespace vibeRacingOverlays.App.Widgets
             for (int i = 1; i < w.Count; i++) x[i] = x[i - 1] + w[i - 1] + sp;
             float width = x[w.Count - 1] + w[w.Count - 1] + pad;
 
-            string level = Fmt.Num(live.Level, "0.00"), laps = live.LapsToGo >= 0 ? Fmt.Num(live.LapsToGo, "0.0") : "-";
+            string level = Cut(live.Level, 2), laps = live.LapsToGo >= 0 ? Up(live.LapsToGo) : "-";
             float levelW = Math.Max(M("188.88", heroFs), M("FUEL LEVEL", heroLbl)), lapsW = Math.Max(M("188.8", heroFs), M("LAPS IN RACE", heroLbl));
             float pitW = dl.Measure("PIT", fs) + fs * 1.4f, pitH = rh * 0.85f;
             width = Math.Max(width, pad + levelW + fs * 1.5f + lapsW + fs * 1.5f + pitW + pad);
@@ -395,10 +395,10 @@ namespace vibeRacingOverlays.App.Widgets
                 {
                     int c = 2;
                     dl.Text(x[c], y, w[c], rh, Fmt.Num(perLap, "0.00"), fs, White, Align.Right); c++;
-                    dl.Text(x[c], y, w[c], rh, Fmt.Num(f.LapsRemaining(perLap), "0.00"), fs, White, Align.Right); c++;
+                    dl.Text(x[c], y, w[c], rh, Cut(f.LapsRemaining(perLap), 2), fs, White, Align.Right); c++;
                     if (f.LapsToGo >= 0)
                     {
-                        dl.Text(x[c], y, w[c], rh, Fmt.Num(f.Refuel(perLap, s.Margin), "0.00"), fs, White, Align.Right); c++;
+                        dl.Text(x[c], y, w[c], rh, Up(f.Refuel(perLap, s.Margin), 2), fs, White, Align.Right); c++;
                         if (stopsCol)
                         {
                             // not when the tank size is unknown and fuel is still needed (that would read as 0)
@@ -408,7 +408,7 @@ namespace vibeRacingOverlays.App.Widgets
                         }
                         double end = f.FuelAtEnd(perLap);
                         // never below 0: what you are short of is the refuel amount; red says you are short
-                        dl.Text(x[c], y, w[c], rh, Fmt.Num(Math.Max(0, end), "0.00"), fs, end < 0 ? Red : White, Align.Right);
+                        dl.Text(x[c], y, w[c], rh, Cut(end, 2), fs, end < 0 ? Red : White, Align.Right);
                     }
                 }
                 else dl.Text(x[2], y, w[2], rh, "-", fs, Dim, Align.Right);

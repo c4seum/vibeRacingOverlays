@@ -75,9 +75,10 @@ namespace vibeRacingOverlays.App.Widgets
             return plans;
         }
 
-        // litres to add are rounded up, laps and fuel left are cut: a rounded value must never leave you short
-        static string Up(double v) { return Fmt.Num(Math.Ceiling(Math.Round(v * 10, 3)) / 10, "0.0"); }
-        static string Cut(double v) { return Fmt.Num(Math.Floor(Math.Round(Math.Max(0, v) * 10, 3)) / 10, "0.0"); }
+        // litres to add and laps still to drive are rounded up, laps on this fuel and fuel left are cut: a rounded value
+        // must never leave you short (all styles; the small rounding first: 47.0000001 is 47)
+        static string Up(double v, int decimals = 1) { double k = Math.Pow(10, decimals); return Fmt.Num(Math.Ceiling(Math.Round(v * k, 3)) / k, decimals == 2 ? "0.00" : "0.0"); }
+        static string Cut(double v, int decimals = 1) { double k = Math.Pow(10, decimals); return Fmt.Num(Math.Floor(Math.Round(Math.Max(0, v) * k, 3)) / k, decimals == 2 ? "0.00" : "0.0"); }
 
         HeroCell Hero(string key, FuelInfo live, FuelInfo f, StyleTokens st)
         {
@@ -89,7 +90,7 @@ namespace vibeRacingOverlays.App.Widgets
                     double refuel = RefuelAmount(s, live, race);   // also what the hotkey sends to iRacing
                     bool known = !double.IsNaN(refuel);
                     return new HeroCell { Label = "Refuel", Value = known ? Up(refuel) : "-", Sample = "188.8", IsKey = true, Color = !known ? st.Quiet : refuel > 0 ? st.Warn : st.Good };
-                case "race": return new HeroCell { Label = "Race laps", Value = live.LapsToGo >= 0 ? Fmt.Num(live.LapsToGo, "0.0") : "-", Sample = "188.8" };
+                case "race": return new HeroCell { Label = "Race laps", Value = live.LapsToGo >= 0 ? Up(live.LapsToGo) : "-", Sample = "188.8" };
                 case "pit":
                     // off / stop needed / box within 2 laps / box now: the same limits as DrawPit in Classic
                     var c = new HeroCell { Label = "Laps to pit", Value = "-", Sample = "NOW", Color = st.Quiet };
