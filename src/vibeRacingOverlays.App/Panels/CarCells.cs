@@ -34,7 +34,7 @@ namespace vibeRacingOverlays.App.Panels
 
         // ---------------------------------------------------------------- widths
 
-        const float ClassWidth = 0.28f, Arrow = 0.55f, ArrowGap = 0.2f, License = 1.15f, LicenseGap = 0.25f, NameMin = 6, NameMax = 14, NumberSize = 0.9f, LicenseSize = 0.88f, LeaderSize = 0.82f;
+        const float ClassWidth = 0.28f, SymbolWidth = 0.9f, SymbolHeight = 1.1f, ClassNameMax = 6, ClassGap = 0.35f, Arrow = 0.55f, ArrowGap = 0.2f, License = 1.15f, LicenseGap = 0.25f, NameMin = 6, NameMax = 14, NumberSize = 0.9f, LicenseSize = 0.88f, LeaderSize = 0.82f;
 
         static string Digits(string format) { int d; return new string('8', int.TryParse(format, out d) ? d : 1); }
 
@@ -52,7 +52,19 @@ namespace vibeRacingOverlays.App.Panels
             }
             switch (c.Key)
             {
-                case "classbar": col.Align = Align.Left; col.Width = m => Math.Max(3, m.Of(ClassWidth)); break;
+                case "classbar":
+                    col.Align = Align.Left;
+                    if (f == "symbol") col.Width = m => m.Of(SymbolWidth);
+                    else if (f == "name")
+                    {
+                        // the longest class of the field; a class named after its car can be long
+                        float widest = 0;
+                        foreach (var k in snap.Classes) widest = Math.Max(widest, Metrics.Em(k.Name));
+                        float cls = memory.Keep("class", Math.Min(ClassNameMax, widest));
+                        col.Width = m => cls * m.Size(m.S.SmallSize) + 1 + (m.S.ClassChip ? 2 * m.Of(ClassGap) : Bar(m) + m.Of(ClassGap));
+                    }
+                    else col.Width = Bar;
+                    break;
                 case "pos":
                     col.Title = "P";
                     col.Width = m => m.Width("88") + (m.S.PositionBlock ? m.Of(0.5f) : 0);
@@ -100,6 +112,7 @@ namespace vibeRacingOverlays.App.Panels
         }
 
         string GapSample(string f) { return snap.IsRace ? "88." + Digits(f) + "|8:88." + Digits(f) + "|+88L" : "+88." + Digits(f); }
+        static float Bar(Metrics m) { return Math.Max(3, m.Of(ClassWidth)); }
         static float LetterWidth(Metrics m) { return m.S.LicenseBlock ? m.Of(License) : m.Width("D", LicenseSize); }
 
         // ---------------------------------------------------------------- cells
@@ -121,7 +134,7 @@ namespace vibeRacingOverlays.App.Panels
 
             switch (col.Key)
             {
-                case "classbar": p.ClassMark(x, y + Metrics.Round(h * 0.16f), w, Metrics.Round(h * 0.68f), Rank(c), Fade(Argb.FromRgb(c.ClassColor))); break;
+                case "classbar": DrawClass(p, col, c, x, y, w, h, Fade(Argb.FromRgb(c.ClassColor)), Fade); break;
                 case "pos":
                     if (c.ClassPos <= 0) break;
                     if (s.PositionBlock)
@@ -190,6 +203,35 @@ namespace vibeRacingOverlays.App.Panels
 
         /// <summary>Place of the car's class in the field: 1 = the fastest class.</summary>
         int Rank(CarInfo c) { return snap.Classes.FindIndex(k => k.ClassId == c.ClassId) + 1; }
+
+        /// <summary>
+        /// The class, always its colour and the same shape as in the class headers (ClassMark: 1 piece = the fastest class):
+        /// a narrow bar, a mark wide enough to read the shape at a glance, or with the name of the class.
+        /// </summary>
+        void DrawClass(Pen p, Column col, CarInfo c, float x, float y, float w, float h, uint color, Func<uint, uint> fade)
+        {
+            var m = p.M;
+            int rank = Rank(c);
+            float mark = Metrics.Round(h * 0.68f);
+            if (col.Format == "symbol")
+            {
+                float s = Math.Min(mark, m.Of(SymbolHeight));   // a symbol keeps its shape in a high row
+                p.ClassMark(x, y + Metrics.Round((h - s) / 2), w, s, rank, color);
+            }
+            else if (col.Format == "name" && p.S.ClassChip)
+            {
+                float pad = m.Of(ClassGap);
+                p.Block(x, y, w, h, color);
+                p.Text(x + pad, y, w - 2 * pad, h, c.ClassName, fade(Argb.ContrastText(Argb.FromRgb(c.ClassColor))), Align.Center, p.S.SmallSize, true, TextFit.Ellipsis);
+            }
+            else
+            {
+                p.ClassMark(x, y + Metrics.Round(h * 0.16f), Bar(m), mark, rank, color);
+                if (col.Format != "name") return;
+                float text = x + Bar(m) + m.Of(ClassGap);
+                p.Text(text, y, x + w - text, h, c.ClassName, color, Align.Left, p.S.SmallSize, true, TextFit.Ellipsis);
+            }
+        }
 
         /// <summary>A gain or loss: an arrow, the number and the colour say the same.</summary>
         static void Change(Pen p, float x, float y, float w, float h, int v, string none, bool me)

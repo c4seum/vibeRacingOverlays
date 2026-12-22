@@ -75,6 +75,13 @@ namespace vibeRacingOverlays.App.Widgets
 
         // ---- columns the standings and the relative share: same formats and widths in both widgets
 
+        /// <summary>The class of the car. "bar" is what every widget had before the formats: a narrow mark in the class colour.</summary>
+        public static ColumnDef ClassColumn()
+        {
+            return new ColumnDef("classbar", "Class (multiclass only)", "", 4, true, Align.Left).Fit(f => f == "symbol" ? "8" : f == "name" ? "LMP2" : "", 0.85f, 4)
+                .WithFormats("bar", ("bar", "Color bar"), ("symbol", "Color + symbol"), ("name", "Color + class name"));
+        }
+
         public static ColumnDef NameColumn(float width)
         {
             return new ColumnDef("name", "Driver name", "DRIVER", width, true, Align.Left).UserWidth()
@@ -122,7 +129,7 @@ namespace vibeRacingOverlays.App.Widgets
             const float Small = 0.85f;
             return new[]
             {
-                new ColumnDef("classbar", "Class color bar (multiclass only)", "", 4, true, Align.Left).Fit(f => "", 1f, 4),
+                ClassColumn(),
                 new ColumnDef("pos", "Position", "P", 26, true, Align.Right).Fit("88"),
                 new ColumnDef("gain", "Positions gained", "+/-", 38, race, Align.Left).Fit("▲88"),
                 new ColumnDef("num", "Car number", "#", 34, true, Align.Center).Fit("888"),
@@ -401,7 +408,7 @@ namespace vibeRacingOverlays.App.Widgets
             switch (col.Key)
             {
                 case "classbar":
-                    dl.Rect(x, y + 2, w, h - 4, Argb.FromRgb(c.ClassColor));
+                    if (!ClassicCells.Class(dl, col, c, snap, x, y, w, h, fs, Argb.FromRgb(c.ClassColor))) dl.Rect(x, y + 2, w, h - 4, Argb.FromRgb(c.ClassColor));
                     break;
                 case "pos":
                     if (c.ClassPos > 0) dl.Text(x, y, w, h, c.ClassPos.ToString(), fs, text, Align.Right);

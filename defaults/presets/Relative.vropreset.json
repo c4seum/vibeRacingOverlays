@@ -25,7 +25,7 @@
         "Key": "classbar",
         "Enabled": true,
         "Width": 4,
-        "Format": null
+        "Format": "symbol"
       },
       {
         "Key": "pos",

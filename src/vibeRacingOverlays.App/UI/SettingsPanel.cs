@@ -611,7 +611,7 @@ namespace vibeRacingOverlays.App.UI
             /// <summary>What a column or header item shows, where its name doesn't say it all (tooltip in the lists).</summary>
             static readonly Dictionary<string, string> ItemTips = new Dictionary<string, string>
             {
-                { "Class color bar (multiclass only)", "A bar in the colour of the car's class; only in multiclass sessions" },
+                { "Class (multiclass only)", "The class of the car, only in multiclass sessions: its colour with 1 to 4 pieces (1 = the fastest class, the same mark as in the class headers), as a narrow bar or a wider symbol, or with the class name" },
                 { "Position", "Position in the class (overall when everyone is in one class)" },
                 { "Class position", "Position in the class" },
                 { "Positions gained", "Places gained (green) or lost (red) since the start of the race" },

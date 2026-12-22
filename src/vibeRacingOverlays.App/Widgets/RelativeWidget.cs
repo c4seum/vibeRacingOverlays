@@ -38,7 +38,7 @@ namespace vibeRacingOverlays.App.Widgets
 
         public static readonly ColumnDef[] Defs =
         {
-            new ColumnDef("classbar", "Class color bar (multiclass only)", "", 4, true, Align.Left).Fit(f => "", 1f, 4),
+            StandingsDefs.ClassColumn(),
             new ColumnDef("pos", "Class position", "P", 26, true, Align.Right).Fit("88"),
             new ColumnDef("num", "Car number", "#", 34, true, Align.Center).Fit("888", 0.85f, 8),
             StandingsDefs.NameColumn(180),
@@ -134,7 +134,7 @@ namespace vibeRacingOverlays.App.Widgets
                     float x = Pad;
                     foreach (var col in cols)
                     {
-                        DrawCell(dl, col, c, x, y, col.Width, rh, fs, text);
+                        DrawCell(dl, col, c, snap, x, y, col.Width, rh, fs, text);
                         x += col.Width + sp;
                     }
                 }
@@ -145,14 +145,14 @@ namespace vibeRacingOverlays.App.Widgets
             dl.RoundCorners(Corner);
         }
 
-        void DrawCell(DisplayList dl, ColumnConfig col, CarInfo c, float x, float y, float w, float h, float fs, uint text)
+        void DrawCell(DisplayList dl, ColumnConfig col, CarInfo c, RaceSnapshot snap, float x, float y, float w, float h, float fs, uint text)
         {
             float small = fs * 0.85f;
             // a car in the pits isn't racing you: its colored parts fade towards the row, like its text
             uint F(uint color, double t = 0.6) { return fade ? Argb.Mix(color, fadeTo, t) : color; }
             switch (col.Key)
             {
-                case "classbar": dl.Rect(x, y + 2, w, h - 4, F(Argb.FromRgb(c.ClassColor))); break;
+                case "classbar": if (!ClassicCells.Class(dl, col, c, snap, x, y, w, h, fs, F(Argb.FromRgb(c.ClassColor)))) dl.Rect(x, y + 2, w, h - 4, F(Argb.FromRgb(c.ClassColor))); break;
                 case "pos": if (c.ClassPos > 0) dl.Text(x, y, w, h, c.ClassPos.ToString(), fs, text, Align.Right); break;
                 case "num":
                     // multiclass: badge in the iRacing class color; single class: neutral
