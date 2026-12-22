@@ -1,0 +1,43 @@
+{
+  "Format": "vibeRacingOverlays.preset",
+  "AppVersion": "1.0.0",
+  "Id": "b7d0c3e4",
+  "Name": "Data blocks",
+  "Widget": {
+    "type": "datablocks",
+    "TypeName": "Data blocks",
+    "Columns": 0,
+    "KeyBlock": "Position",
+    "Blocks": [
+      { "Key": "position", "Enabled": true, "Width": 0, "Format": "class_total" },
+      { "Key": "lap", "Enabled": true, "Width": 0, "Format": "both" },
+      { "Key": "time", "Enabled": true, "Width": 0, "Format": "remain" },
+      { "Key": "clock", "Enabled": true, "Width": 0, "Format": "real" },
+      { "Key": "fuel", "Enabled": true, "Width": 0, "Format": null },
+      { "Key": "incidents", "Enabled": true, "Width": 0, "Format": "dq" },
+      { "Key": "bias", "Enabled": true, "Width": 0, "Format": null },
+      { "Key": "last", "Enabled": true, "Width": 0, "Format": "3" },
+      { "Key": "best", "Enabled": false, "Width": 0, "Format": "3" },
+      { "Key": "togo", "Enabled": false, "Width": 0, "Format": null },
+      { "Key": "fuellaps", "Enabled": false, "Width": 0, "Format": null },
+      { "Key": "perlap", "Enabled": false, "Width": 0, "Format": null },
+      { "Key": "leader", "Enabled": false, "Width": 0, "Format": "1" },
+      { "Key": "ahead", "Enabled": false, "Width": 0, "Format": "1" },
+      { "Key": "behind", "Enabled": false, "Width": 0, "Format": "1" },
+      { "Key": "tracktemp", "Enabled": false, "Width": 0, "Format": "C1" },
+      { "Key": "airtemp", "Enabled": false, "Width": 0, "Format": "C1" },
+      { "Key": "humidity", "Enabled": false, "Width": 0, "Format": "0" },
+      { "Key": "sof", "Enabled": false, "Width": 0, "Format": "full" },
+      { "Key": "cars", "Enabled": false, "Width": 0, "Format": "running" }
+    ],
+    "Title": "Data blocks",
+    "Style": "Klasse",
+    "SizeMode": "Fit",
+    "TextSize": 15,
+    "BackgroundOpacity": 0.9,
+    "RefreshHz": 4,
+    "Show": "InCar",
+    "Font": "Lexend",
+    "TextWeight": "SemiBold"
+  }
+}
