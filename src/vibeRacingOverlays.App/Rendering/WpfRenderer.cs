@@ -60,6 +60,38 @@ namespace vibeRacingOverlays.App.Rendering
             return b;
         }
 
+        readonly Dictionary<(uint, float), Pen> pens = new Dictionary<(uint, float), Pen>();
+
+        Pen LinePen(uint c, float thickness)
+        {
+            Pen p;
+            if (!pens.TryGetValue((c, thickness), out p))
+            {
+                if (pens.Count > 200) pens.Clear();
+                p = new Pen(Brush(c), thickness) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round };
+                p.Freeze();
+                pens[(c, thickness)] = p;
+            }
+            return p;
+        }
+
+        readonly List<Point> linePoints = new List<Point>();
+
+        Geometry LineShape(DisplayList list, in DrawOp op)
+        {
+            linePoints.Clear();
+            for (int i = 1; i < op.Count; i++) { var q = list.Points[op.First + i]; linePoints.Add(new Point(q.X, q.Y)); }
+            var g = new StreamGeometry();
+            using (var c = g.Open())
+            {
+                var s = list.Points[op.First];
+                c.BeginFigure(new Point(s.X, s.Y), false, op.Closed);
+                c.PolyLineTo(linePoints, true, true);
+            }
+            g.Freeze();
+            return g;
+        }
+
         /// <summary>
         /// Lays out one text so it never leaves its box: shrink (numbers/badges, keeps the alignment)
         /// or trim with an ellipsis (names). Digits are tabular so columns line up. Alignment is applied in Render.
@@ -134,6 +166,7 @@ namespace vibeRacingOverlays.App.Rendering
                     if (op.Radius > 0) dc.DrawRoundedRectangle(Brush(op.Color), null, r, op.Radius, op.Radius);
                     else dc.DrawRectangle(Brush(op.Color), null, r);
                 }
+                else if (op.Kind == OpKind.Line) dc.DrawGeometry(null, LinePen(op.Color, op.Thickness), LineShape(list, op));
                 else if (op.Kind == OpKind.Icon)
                 {
                     // on whole pixels like text, scaled from the 24x24 box

@@ -181,6 +181,12 @@ namespace vibeRacingOverlays.App.Widgets
         /// </summary>
         protected abstract IReadOnlyList<Panels.Stack> Plans(Panels.PanelContext ctx);
 
+        /// <summary>
+        /// The refresh rate is reached as well as the timer allows. Without it a widget stays below it (the timer ticks every 15 to 30 ms
+        /// and a tick just too early is skipped: 30 Hz gives about 20), which only shows in something that moves all the time.
+        /// </summary>
+        public virtual bool ExactRefresh { get { return false; } }
+
         /// <summary>Windows scale of the screen the widget is on (1 = 100 %).</summary>
         public float Px = 1;
         /// <summary>The size of the last drawing in screen pixels; null for Classic.</summary>

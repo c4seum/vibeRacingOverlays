@@ -90,7 +90,7 @@ At the smallest text the distances get tighter first (`Metrics` `kx`, `ky`), the
 | A jump in a list | `SeparatorBlock` | |
 | Two parts side by side | `Side` | Only as an extra arrangement in `Plans` |
 | A word or icon as a state | `Pen.Badge`, `Pen.IconBadge` | PIT, TOW, flags |
-| Something new (a trace, a map) | A new `Block` | `NeedWidth`, `NeedHeight`, `Draw`: draw inside the given box, from edge to edge |
+| Something new (a trace, a map) | A new `Block` | `NeedWidth`, `NeedHeight`, `Draw`: draw inside the given box, from edge to edge. Lines: `p.List.Polyline` |
 
 A place without content (no car in that row) keeps its row: pass `null` as the item. A part that isn't there at all now (fewer cars than rows) keeps its room with `Absent`.
 

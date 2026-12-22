@@ -343,7 +343,7 @@ namespace vibeRacingOverlays.App.Overlay
         /// <summary>Called by the manager's timer. Respects the widget's own refresh rate.</summary>
         public void Tick(RaceSnapshot snap, DateTime now)
         {
-            if (!forceRedraw && now < nextFrame) return;
+            if (!forceRedraw && now < (Widget.ExactRefresh ? nextFrame.AddMilliseconds(-8) : nextFrame)) return;
             nextFrame = now.AddSeconds(1.0 / Math.Max(1, Widget.Settings.RefreshHz));
 
             var dpi = VisualTreeHelper.GetDpi(this);
