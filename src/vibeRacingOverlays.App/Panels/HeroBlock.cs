@@ -17,6 +17,8 @@ namespace vibeRacingOverlays.App.Panels
         public bool IsKey;
         /// <summary>A state (Pit): Klasse draws it on a block in its colour.</summary>
         public Attention State;
+        /// <summary>Digits stay in place when a sign comes and goes: the value is to the right in the width of its Sample.</summary>
+        public bool Steady;
     }
 
     /// <summary>Big values next to each other, or in a grid of a number of columns. Labels and digits have one size.</summary>
@@ -77,7 +79,7 @@ namespace vibeRacingOverlays.App.Panels
                 // label and value are one group, centred in the box
                 float lh = label * 1.35f, vh = Math.Min(size * 1.1f, b.H - label * 1.35f), top = by + Math.Max(0, (b.H - lh - vh) / 2);
                 p.List.Text(bx + pad, top, b.W - 2 * pad, lh, c.Label, label, lab, Align.Left, false, TextFit.Shrink);
-                p.List.Text(bx + pad, top + lh, b.W - 2 * pad, vh, c.Value, size, ink, Align.Left, true, TextFit.Shrink);
+                p.List.Text(bx + pad, top + lh, c.Steady ? (float)Math.Ceiling(Metrics.Em(c.Sample) * size) + 1 : b.W - 2 * pad, vh, c.Value, size, ink, c.Steady ? Align.Right : Align.Left, true, TextFit.Shrink);
             }
         }
     }
