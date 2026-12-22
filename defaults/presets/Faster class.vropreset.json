@@ -1,0 +1,21 @@
+{
+  "Format": "vibeRacingOverlays.preset",
+  "AppVersion": "1.6.0",
+  "Name": "Faster class",
+  "Widget": {
+    "type": "fasterclass",
+    "WarningTime": 5,
+    "OwnClass": true,
+    "OnlyRaces": true,
+    "ShowHereIn": true,
+    "Title": "Faster class",
+    "BackgroundOpacity": 0.9,
+    "RefreshHz": 5,
+    "Show": "InCar",
+    "Font": "Lexend",
+    "TextWeight": "SemiBold",
+    "Style": "Klasse",
+    "SizeMode": "Fit",
+    "TextSize": 20
+  }
+}
