@@ -1,0 +1,23 @@
+{
+  "Format": "vibeRacingOverlays.preset",
+  "AppVersion": "1.0.0",
+  "Id": "5ec70a12",
+  "Name": "Sectors",
+  "Widget": {
+    "type": "sectors",
+    "TypeName": "Sectors",
+    "Reference": "BestLap",
+    "Arrangement": "Rows",
+    "ShowLap": true,
+    "Decimals": 2,
+    "Title": "Sectors",
+    "Style": "Klasse",
+    "SizeMode": "Fit",
+    "TextSize": 18,
+    "BackgroundOpacity": 0.9,
+    "RefreshHz": 5,
+    "Show": "InCar",
+    "Font": "Lexend",
+    "TextWeight": "SemiBold"
+  }
+}
