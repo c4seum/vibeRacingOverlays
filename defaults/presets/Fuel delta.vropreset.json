@@ -1,0 +1,25 @@
+{
+  "Format": "vibeRacingOverlays.preset",
+  "AppVersion": "1.0.0",
+  "Id": "4b7e91c3",
+  "Name": "Fuel delta",
+  "Widget": {
+    "type": "fueldelta",
+    "TypeName": "Fuel delta",
+    "Target": "Average",
+    "OwnTarget": 3,
+    "Margin": 1,
+    "ShowMarks": true,
+    "ShowProjected": true,
+    "ShowTarget": true,
+    "Title": "Fuel delta",
+    "Style": "Klasse",
+    "SizeMode": "Fit",
+    "TextSize": 18,
+    "BackgroundOpacity": 0.9,
+    "RefreshHz": 2,
+    "Show": "InCar",
+    "Font": "Lexend",
+    "TextWeight": "SemiBold"
+  }
+}
