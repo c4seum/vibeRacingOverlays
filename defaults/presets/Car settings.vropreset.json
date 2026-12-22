@@ -1,0 +1,30 @@
+{
+  "Format": "vibeRacingOverlays.preset",
+  "AppVersion": "1.5.0",
+  "Id": "c7d2a418",
+  "Name": "Car settings",
+  "Widget": {
+    "type": "carsettings",
+    "OnlyChanges": false,
+    "ChangeTime": 3,
+    "Values": [
+      { "Key": "BrakeBias", "Enabled": true },
+      { "Key": "TractionControl", "Enabled": true },
+      { "Key": "TractionControl2", "Enabled": true },
+      { "Key": "Abs", "Enabled": true },
+      { "Key": "AntiRollFront", "Enabled": true },
+      { "Key": "AntiRollRear", "Enabled": true },
+      { "Key": "EngineMap", "Enabled": true },
+      { "Key": "FuelMixture", "Enabled": true },
+      { "Key": "ThrottleShape", "Enabled": false }
+    ],
+    "Style": "Klasse",
+    "SizeMode": "Fit",
+    "TextSize": 15,
+    "BackgroundOpacity": 0.9,
+    "RefreshHz": 5,
+    "Show": "InCar",
+    "Font": "Lexend",
+    "TextWeight": "SemiBold"
+  }
+}
