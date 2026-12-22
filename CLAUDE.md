@@ -79,6 +79,7 @@ The user (c4seum) speaks **Dutch**: answer in Dutch. Setup: triple screens (3× 
 - New PC setup: `winget install` Git.Git, GitHub.cli and Microsoft.DotNet.SDK.8, restart the Claude app, run `gh auth login` and `gh auth setup-git`, `git clone https://github.com/c4seum/vibeRacingOverlays.git`, then `.\publish-dev.ps1`.
 
 ## Ideas for next versions (as discussed)
+- The current list of open ideas, suggestions and in-game checks is `OPEN-ITEMS.md` (keep it up to date: add new ideas, remove what is done or dropped).
 - Next fix release (1.0.x): hide the fuel calculator in replays/spectating (it shows 0.00 there), set hotkeys in the UI, start minimized / autostart with Windows or iRacing (tray icon done 2026-10-03), FPS measurement in a race.
 - 1.1.0 (suggested first: Inputs + Delta bar): widgets Inputs (throttle/brake/steering trace), Delta bar, Radar/spotter, Flags, Trackmap, Session info.
 - Update notice built 2026-10-03 (`Core/UpdateCheck.cs`, GitHub releases API; it only sees releases of a public repository). The repo was made **public on 2026-10-04** (user's wish) so users see updates; before that the history was rewritten (filter-branch, force-pushed main and all tags with the Release workflow disabled) so the first commit no longer carries the personal email. Keep it that way: commits only as c4seum@users.noreply.github.com, and never commit personal data or secrets, the repo is public.
