@@ -7,7 +7,7 @@ namespace vibeRacingOverlays.App.Widgets
     /// <summary>How cars on pit road are shown: grey text only (the look before 1.4), or the whole row faded.</summary>
     public enum PitRowStyle { DimText, DimRow }
 
-    public sealed class RelativeSettings : WidgetSettings, ITableSettings, IHeaderItems, INormalizable
+    public sealed class RelativeSettings : WidgetSettings, ITableSettings, ISessionColumns, IHeaderItems, INormalizable
     {
         public override string TypeName { get { return "Relative"; } }
         [System.Text.Json.Serialization.JsonIgnore]
@@ -33,6 +33,9 @@ namespace vibeRacingOverlays.App.Widgets
         public PitRowStyle PitRows { get; set; } = PitRowStyle.DimText;
 
         public List<ColumnConfig> Columns { get; set; }
+        /// <summary>Columns that are on (Columns), but not in this kind of session; empty = the same everywhere, as before.</summary>
+        public List<string> HiddenInPractice { get; set; } = new List<string>();
+        public List<string> HiddenInRace { get; set; } = new List<string>();
         /// <summary>Header bar items (on/off, order, format).</summary>
         public List<ColumnConfig> Header { get; set; }
 
@@ -66,6 +69,24 @@ namespace vibeRacingOverlays.App.Widgets
             HeaderBar.Item("incidents", true), HeaderBar.Item("clock", false),
         };
 
+        public IReadOnlyList<ColumnDef> SessionColumns() { return Defs; }
+
+        List<string> HiddenIn(SessionKind kind) { return kind == SessionKind.Race ? HiddenInRace : HiddenInPractice; }
+
+        public bool Shows(ColumnConfig c, SessionKind kind) { return c.Enabled && !HiddenIn(kind).Contains(c.Key); }
+
+        public bool ShowsColumn(string key, SessionKind kind) { return Shows(Columns.First(c => c.Key == key), kind); }
+
+        public void ShowColumn(string key, SessionKind kind, bool on)
+        {
+            bool practice = kind == SessionKind.Race ? ShowsColumn(key, SessionKind.PracticeQualify) : on, race = kind == SessionKind.Race ? on : ShowsColumn(key, SessionKind.Race);
+            Columns.First(c => c.Key == key).Enabled = practice || race;
+            // in the order of the columns: the same choice always gives the same file (comparing with a preset)
+            List<string> With(List<string> list, bool hidden) { return Defs.Select(d => d.Key).Where(k => k == key ? hidden : list.Contains(k)).ToList(); }
+            HiddenInPractice = With(HiddenInPractice, race && !practice);
+            HiddenInRace = With(HiddenInRace, practice && !race);
+        }
+
         public RelativeSettings() { Title = "Relative"; Show = ShowWhen.InCar; MergeColumns(); }
 
         // before 1.2 the name style was a setting of its own; now it is the name column's format
@@ -75,6 +96,8 @@ namespace vibeRacingOverlays.App.Widgets
         public void Normalize()
         {
             MergeColumns();
+            HiddenInPractice = HiddenInPractice ?? new List<string>();
+            HiddenInRace = HiddenInRace ?? new List<string>();
             if (NameStyle.HasValue)
             {
                 var name = Columns.First(c => c.Key == "name");
@@ -98,7 +121,7 @@ namespace vibeRacingOverlays.App.Widgets
         {
             multi = snap.Classes.Count > 1;
             race = snap.IsRace;
-            var cols = TableColumns.Resolve(s.Columns.Where(c => c.Enabled && (multi || c.Key != "classbar")), RelativeSettings.Defs, (float)s.FontSize, false);
+            var cols = TableColumns.Resolve(s.Columns.Where(c => s.Shows(c, race ? SessionKind.Race : SessionKind.PracticeQualify) && (multi || c.Key != "classbar")), RelativeSettings.Defs, (float)s.FontSize, false);
             float fs = (float)s.FontSize, rh = s.RowHeight, sp = Math.Max(0, s.ColumnSpacing);
             float width = Pad * 2 + cols.Sum(c => c.Width) + sp * Math.Max(0, cols.Count - 1);
             float y = 0;

@@ -156,10 +156,11 @@ namespace vibeRacingOverlays.App.UI
                     CollectCards(cards, profile, defProfile);
                 }
                 CollectCards(cards, ws, defaults);
+                if (ws is ISessionColumns) cards.Add((GroupRank("Columns"), SessionColumnsCard));   // right below the column list
                 foreach (var c in cards.OrderBy(c => c.Rank)) c.Draw();   // stable: profile cards before widget cards of the same rank
             }
 
-            static string KindName(SessionKind k) { return k == SessionKind.Race ? "Race" : "Practice & qualifying"; }
+            static string KindName(SessionKind k) { return SessionColumnsTable.KindName(k); }
 
             PropertyInfo ProfileProp(object profile) { return ws.GetType().GetProperties().First(p => p.GetIndexParameters().Length == 0 && ReferenceEquals(p.GetValue(ws), profile)); }
 
@@ -202,6 +203,20 @@ namespace vibeRacingOverlays.App.UI
                     Rebuild();
                 };
                 Ui.Row(card, "Copy", copy, null, null);
+            }
+
+            /// <summary>All columns on or off per session type in one table; the column list above it holds the order and the formats.</summary>
+            void SessionColumnsCard()
+            {
+                ISessionColumns t = (ISessionColumns)ws, d = (ISessionColumns)defaults;
+                var card = Ui.Card(host, Header("Columns per session type", () => SessionColumnsTable.Same(t, d), () => SessionColumnsTable.Copy(d, t)));
+                AddHint(card, "Which columns show in which session. Order and format are in the list above.");
+                // widgets with profiles have this switch at the top, for all their settings
+                if (!(ws is ISessionProfiles))
+                    Ui.Row(card, "Preview", Ui.Segmented(new object[] { KindName(SessionKind.PracticeQualify), KindName(SessionKind.Race) }, KindName(Kind),
+                        v => { Kind = (string)v == KindName(SessionKind.Race) ? SessionKind.Race : SessionKind.PracticeQualify; if (KindChanged != null) KindChanged(); }),
+                        "Which session the preview shows (demo data only); it changes nothing in the widget", null);
+                SessionColumnsTable.Build(card, t, label => { string tip; return ItemTips.TryGetValue(label, out tip) ? tip : null; }, Changed, refreshers.Add);
             }
 
             sealed class SettingProp { public PropertyInfo P; public SettingAttribute A; }
@@ -623,6 +638,8 @@ namespace vibeRacingOverlays.App.UI
                 { "Gap to fastest", "Difference to the fastest lap of the class" },
                 { "Interval", "Time to the car one position ahead" },
                 { "Gap to car ahead", "Difference to the lap time of the car one position ahead" },
+                { "Gap to fastest / gap to leader", "Practice & qualifying: difference to the fastest lap of the class. Race: time behind the leader of the class" },
+                { "Gap to car ahead / interval", "Practice & qualifying: difference to the lap time of the car one position ahead. Race: time to that car" },
                 { "Pit status and flags", "PIT, TOW, OUT (out lap), number of stops, and the flags: black flag, furled black flag (warning), meatball (repair), DQ" },
                 { "Laps in stint", "Laps since the car's last pit stop" },
                 { "Laps completed", "Number of laps the car has completed" },
@@ -694,6 +711,7 @@ namespace vibeRacingOverlays.App.UI
                         string tip;
                         if (ItemTips.TryGetValue(def.Label, out tip)) cb.ToolTip = tip;
                         cb.Click += (s, e) => { col.Enabled = cb.IsChecked == true; changed(); };
+                        owner.refreshers.Add(() => cb.IsChecked = col.Enabled);   // switched in the table per session type
                         Grid.SetColumn(cb, 1);
                         g.Children.Add(cb);
 

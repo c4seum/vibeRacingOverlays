@@ -173,7 +173,7 @@ namespace vibeRacingOverlays.App.Widgets
             };
         }
     }
-    public sealed class StandingsSettings : WidgetSettings, ISessionProfiles, INormalizable
+    public sealed class StandingsSettings : WidgetSettings, ISessionProfiles, ISessionColumns, INormalizable
     {
         public override string TypeName { get { return "Standings"; } }
         [JsonIgnore] public override double ClassicTextSize { get { return FontSize; } }
@@ -195,6 +195,15 @@ namespace vibeRacingOverlays.App.Widgets
 
         public object Profile(SessionKind kind) { return kind == SessionKind.Race ? Race : PracticeQualify; }
         public StandingsProfile For(bool isRace) { return isRace ? Race : PracticeQualify; }
+
+        // the table switches the columns of both profiles; a column that means something else in the other kind of session has both names
+        public IReadOnlyList<ColumnDef> SessionColumns()
+        {
+            var race = StandingsDefs.Columns(SessionKind.Race);
+            return StandingsDefs.Columns(SessionKind.PracticeQualify).Select((d, i) => d.Label == race[i].Label ? d : new ColumnDef(d.Key, d.Label + " / " + race[i].Label.ToLowerInvariant(), "", 0, false, Align.Left)).ToList();
+        }
+        public bool ShowsColumn(string key, SessionKind kind) { return ((StandingsProfile)Profile(kind)).Column(key).Enabled; }
+        public void ShowColumn(string key, SessionKind kind, bool on) { ((StandingsProfile)Profile(kind)).Column(key).Enabled = on; }
 
         // ---- settings from before the P&Q / Race split (read once, then moved into both profiles)
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public NameStyle? NameStyle { get; set; }
