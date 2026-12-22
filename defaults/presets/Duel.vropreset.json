@@ -1,0 +1,32 @@
+{
+  "Format": "vibeRacingOverlays.preset",
+  "AppVersion": "1.6.0",
+  "Name": "Duel",
+  "Widget": {
+    "type": "duel",
+    "Opponent": "Closest",
+    "LastLaps": 3,
+    "Values": [
+      { "Key": "gap", "Enabled": true, "Width": 0 },
+      { "Key": "gain3", "Enabled": true, "Width": 0 },
+      { "Key": "gain5", "Enabled": true, "Width": 0 },
+      { "Key": "catch", "Enabled": true, "Width": 0 }
+    ],
+    "Columns": [
+      { "Key": "pos", "Enabled": true, "Width": 0 },
+      { "Key": "name", "Enabled": true, "Width": 0, "Format": "short" },
+      { "Key": "ir", "Enabled": true, "Width": 0, "Format": "k1" },
+      { "Key": "pit", "Enabled": true, "Width": 0 },
+      { "Key": "laps", "Enabled": true, "Width": 0 }
+    ],
+    "Title": "Duel",
+    "BackgroundOpacity": 0.9,
+    "RefreshHz": 4,
+    "Show": "InCar",
+    "Font": "Lexend",
+    "TextWeight": "SemiBold",
+    "Style": "Klasse",
+    "SizeMode": "Fit",
+    "TextSize": 18
+  }
+}
