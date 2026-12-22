@@ -4,6 +4,7 @@ using System.Windows.Threading;
 using vibeRacingOverlays.App.Core;
 using vibeRacingOverlays.App.Widgets;
 using vibeRacingOverlays.Data.Engine;
+using vibeRacingOverlays.Data.Model;
 
 namespace vibeRacingOverlays.App.Overlay
 {
@@ -149,6 +150,24 @@ namespace vibeRacingOverlays.App.Overlay
             SwitchLayout(settings.Layouts[(i - 1 + settings.Layouts.Count) % settings.Layouts.Count].Id);
         }
 
+        // ---------------------------------------------------------------- automatic layouts (rules: Core/LayoutRules.cs)
+
+        /// <summary>The rule that fits now and the situation it goes by (footer and rules window).</summary>
+        public readonly LayoutSwitcher AutoLayout = new LayoutSwitcher();
+        /// <summary>The rules window is open: it shows the situation, also while automatic layouts are off.</summary>
+        public bool WatchSituation;
+        DateTime nextAuto = DateTime.MinValue;
+
+        void TickAutoLayout(RaceSnapshot snap, DateTime now)
+        {
+            if (now < nextAuto) return;
+            nextAuto = now.AddMilliseconds(250);
+            if (!settings.AutoLayout && !WatchSituation) { AutoLayout.Reset(); return; }
+            AutoLayout.Observe(snap, System.Windows.Forms.Screen.AllScreens.Length, now);
+            string id = AutoLayout.Decide(settings.AutoLayout ? settings.LayoutRules : null, x => settings.Layouts.Any(l => l.Id == x), EditMode);
+            if (id != null) SwitchLayout(id);
+        }
+
         public void ScheduleSave() { saveAt = DateTime.UtcNow.AddSeconds(1); }
 
         public void SaveNow()
@@ -176,6 +195,7 @@ namespace vibeRacingOverlays.App.Overlay
         {
             var snap = telemetry.Latest;
             var now = DateTime.UtcNow;
+            TickAutoLayout(snap, now);
             bool check = now >= nextTopmost, reassert = false;
             if (check) { nextTopmost = now.AddSeconds(2); reassert = MayGoOnTop(); }
             var log = check && ZOrderLog != null ? new System.Text.StringBuilder(ZOrderDiag.State(reassert)) : null;

@@ -236,6 +236,11 @@ namespace vibeRacingOverlays.App.Core
         /// <summary>The newest version a tray notification was shown for (each new version is announced once).</summary>
         public string UpdateNotified { get; set; }
 
+        /// <summary>Switch layouts by <see cref="LayoutRules"/>. Both are only in the file once used.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool AutoLayout { get; set; }
+        /// <summary>From top to bottom: the first one that fits counts; null = none made.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<LayoutRule> LayoutRules { get; set; }
+
         public List<LayoutConfig> Layouts { get; set; } = new List<LayoutConfig>();
         public List<WidgetPreset> Presets { get; set; } = new List<WidgetPreset>();
         public List<LayoutPreset> LayoutPresets { get; set; } = new List<LayoutPreset>();
@@ -475,6 +480,7 @@ namespace vibeRacingOverlays.App.Core
                     if (where != null && where.StartsWith("saved:")) continue;
                     JsonArray target;
                     if (where == "preset") target = presets;
+                    else if (where == "rule") target = root["LayoutRules"] as JsonArray ?? (JsonArray)(root["LayoutRules"] = new JsonArray());
                     else if (where != null && where.StartsWith("lpreset:"))
                         target = (root["LayoutPresets"] as JsonArray)?.OfType<JsonObject>().FirstOrDefault(l => (string)l["Id"] == where.Substring(8))?["Widgets"] as JsonArray;
                     else target = layouts?.OfType<JsonObject>().FirstOrDefault(l => (string)l["Id"] == where)?["Widgets"] as JsonArray;
@@ -488,6 +494,7 @@ namespace vibeRacingOverlays.App.Core
 
                 }
             SetAside(presets, "preset", n => n.Deserialize<WidgetPreset>(Json), kept);
+            SetAside(root["LayoutRules"] as JsonArray, "rule", n => n.Deserialize<LayoutRule>(Json), kept);
             var lpresets = root["LayoutPresets"] as JsonArray;
             if (lpresets != null)
                 foreach (var lp in lpresets.OfType<JsonObject>())
@@ -598,6 +605,7 @@ namespace vibeRacingOverlays.App.Core
         void Normalize()
         {
             Hotkeys = Core.Hotkeys.Complete(Hotkeys, this);
+            if (LayoutRules != null && LayoutRules.Count == 0) LayoutRules = null;
             if (LegacyWidgets != null)
             {
                 if (Layouts.Count == 0) Layouts.Add(new LayoutConfig { Name = "Default", Widgets = LegacyWidgets });

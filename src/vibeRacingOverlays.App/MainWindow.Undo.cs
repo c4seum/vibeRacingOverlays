@@ -127,7 +127,9 @@ namespace vibeRacingOverlays.App
             foreach (var p in typeof(AppSettings).GetProperties())
             {
                 if (!p.CanWrite || !p.CanRead || NotTracked.Contains(p.Name) || Lists.Contains(p.Name)) continue;
-                if (p.GetCustomAttributes(typeof(System.Text.Json.Serialization.JsonIgnoreAttribute), true).Length > 0 || p.GetSetMethod() == null || p.GetSetMethod().IsStatic) continue;
+                // only what is never saved: a setting that is left out of the file while it has no value does count
+                if (p.GetCustomAttributes(typeof(System.Text.Json.Serialization.JsonIgnoreAttribute), true).OfType<System.Text.Json.Serialization.JsonIgnoreAttribute>()
+                    .Any(x => x.Condition == System.Text.Json.Serialization.JsonIgnoreCondition.Always) || p.GetSetMethod() == null || p.GetSetMethod().IsStatic) continue;
                 p.SetValue(settings, p.GetValue(t));
             }
 
@@ -236,6 +238,7 @@ namespace vibeRacingOverlays.App
             { "Source", "data source" }, { "Theme", "theme" }, { "Font", "font" }, { "LivePositions", "live positions" },
             { "SnapEnabled", "snapping" }, { "SnapDistance", "snap distance" }, { "SnapMargin", "snap margin" },
             { "CloseToTray", "keep running in the tray" }, { "CheckForUpdates", "check for updates" }, { "StartLayoutDeclined", "Get started" },
+            { "AutoLayout", "automatic layouts" }, { "LayoutRules", "layout rules" },
         };
 
         static string Describe(string before, string after)

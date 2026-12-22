@@ -193,7 +193,7 @@ namespace vibeRacingOverlays.App
         {
             var l = settings.ActiveLayout;
             int on = l.Widgets.Count(w => w.Enabled);
-            LayoutInfo.Text = "Layout: " + l.Name + "  ·  " + (settings.OverlaysVisible ? on + " of " + l.Widgets.Count + " widgets on" : "widgets hidden");
+            LayoutInfo.Text = "Layout: " + l.Name + "  ·  " + (settings.OverlaysVisible ? on + " of " + l.Widgets.Count + " widgets on" : "widgets hidden") + AutoLayoutText();
 
             string hint;
             if (overlays.EditMode) hint = "Edit layout: drag widgets to move them (Shift: no snapping), mouse wheel to resize, click one to select it.";
@@ -224,6 +224,17 @@ namespace vibeRacingOverlays.App
                 VersionText.Text = BuildInfo.IsDev ? "DEV build" : "v" + BuildInfo.Version;
                 VersionBubble.ToolTip = "What's new: the release notes";
             }
+        }
+
+        /// <summary>Which rule the active layout comes from (nothing while automatic layouts are off).</summary>
+        string AutoLayoutText()
+        {
+            if (!settings.AutoLayout) return "";
+            var rule = overlays.AutoLayout.Active;
+            string text = rule == null ? "no rule fits"
+                : rule.LayoutId == settings.ActiveLayoutId ? "rule: " + Core.LayoutRules.Describe(rule)
+                : overlays.AutoLayout.Waiting ? "switches after Edit layout" : "chosen by hand";
+            return "  ·  Auto: " + text;
         }
 
         /// <summary>Tooltips of Edit layout and Toggle overlay name their hotkey when there is one (none by default).</summary>
@@ -449,6 +460,8 @@ namespace vibeRacingOverlays.App
             m.Items.Add(Item("Duplicate '" + l.Name + "'", DuplicateLayout, true, "A copy of the active layout with all its widgets"));
             m.Items.Add(Tip(Sub("Copy '" + l.Name + "' in the style", new[] { Panels.WidgetStyle.Klasse, Panels.WidgetStyle.Focus }.Select(st => Item(st.ToString(), () => DuplicateLayout(st)))),
                 "A copy of the active layout with all its widgets in another style; this layout stays as it is"));
+            m.Items.Add(Item("Switch automatically..." + (settings.AutoLayout ? "  (on)" : ""), () => { LayoutRulesWindow.Show(this, settings, overlays); RefreshFooter(); }, true,
+                "Rules that choose the layout by session type, number of screens and in / out of the car"));
             m.Items.Add(Item("Delete '" + l.Name + "'", DeleteLayout, settings.Layouts.Count > 1, settings.Layouts.Count > 1 ? null : "The last layout can't be deleted"));
             m.Items.Add(new Separator());
             m.Items.Add(Item("Save as preset...", SaveLayoutAsPreset, true, "Store the active layout (widgets, positions, settings) as a new layout preset"));
