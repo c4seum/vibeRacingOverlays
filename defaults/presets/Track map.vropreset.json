@@ -1,0 +1,24 @@
+{
+  "Format": "vibeRacingOverlays.preset",
+  "AppVersion": "1.5.0",
+  "Name": "Track map",
+  "Widget": {
+    "type": "trackmap",
+    "View": "Map",
+    "Orientation": "NorthUp",
+    "Rotation": 0,
+    "Numbers": "All",
+    "PitCars": true,
+    "Sectors": true,
+    "Title": "Track map",
+    "Enabled": true,
+    "BackgroundOpacity": 0.9,
+    "RefreshHz": 4,
+    "Show": "Always",
+    "Font": "Lexend",
+    "TextWeight": "SemiBold",
+    "Style": "Klasse",
+    "SizeMode": "Fit",
+    "TextSize": 16
+  }
+}
