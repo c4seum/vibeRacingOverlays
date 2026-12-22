@@ -69,6 +69,9 @@ namespace vibeRacingOverlays.Data.Telemetry
         public float Speed;
         public int Incidents;
 
+        /// <summary>The player's own car and the weather.</summary>
+        public PlayerCarState Car = new PlayerCarState();
+
         public int[] CarIdxLap = new int[MaxCars];
         public int[] CarIdxLapCompleted = new int[MaxCars];
         public float[] CarIdxLapDistPct = new float[MaxCars];
@@ -114,6 +117,7 @@ namespace vibeRacingOverlays.Data.Telemetry
                 DeltaOptimal = LapDelta.FromFrame(f, "LapDeltaToOptimalLap"),
                 Speed = f.Float("Speed"),
                 Incidents = f.Int("PlayerCarMyIncidentCount"),
+                Car = PlayerCarState.FromFrame(f),
                 CarIdxLap = f.IntArray("CarIdxLap", MaxCars),
                 CarIdxLapCompleted = f.IntArray("CarIdxLapCompleted", MaxCars),
                 CarIdxLapDistPct = f.FloatArray("CarIdxLapDistPct", MaxCars),

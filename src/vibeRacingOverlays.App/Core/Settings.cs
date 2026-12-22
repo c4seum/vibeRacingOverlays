@@ -40,6 +40,23 @@ namespace vibeRacingOverlays.App.Core
     [JsonDerivedType(typeof(Widgets.StandingsSettings), "standings")]
     [JsonDerivedType(typeof(Widgets.RelativeSettings), "relative")]
     [JsonDerivedType(typeof(Widgets.FuelSettings), "fuel")]
+    [JsonDerivedType(typeof(Widgets.InputsSettings), "inputs")]
+    [JsonDerivedType(typeof(Widgets.DeltaSettings), "delta")]
+    [JsonDerivedType(typeof(Widgets.RadarSettings), "radar")]
+    [JsonDerivedType(typeof(Widgets.FasterClassSettings), "fasterclass")]
+    [JsonDerivedType(typeof(Widgets.FlagsSettings), "flags")]
+    [JsonDerivedType(typeof(Widgets.PitRejoinSettings), "pitrejoin")]
+    [JsonDerivedType(typeof(Widgets.PitAssistSettings), "pitassist")]
+    [JsonDerivedType(typeof(Widgets.TrackRejoinSettings), "trackrejoin")]
+    [JsonDerivedType(typeof(Widgets.WeatherSettings), "weather")]
+    [JsonDerivedType(typeof(Widgets.FuelDeltaSettings), "fueldelta")]
+    [JsonDerivedType(typeof(Widgets.TrackMapSettings), "trackmap")]
+    [JsonDerivedType(typeof(Widgets.SectorsSettings), "sectors")]
+    [JsonDerivedType(typeof(Widgets.DuelSettings), "duel")]
+    [JsonDerivedType(typeof(Widgets.CornerSpeedSettings), "cornerspeed")]
+    [JsonDerivedType(typeof(Widgets.CarSettingsSettings), "carsettings")]
+    [JsonDerivedType(typeof(Widgets.TiresSettings), "tires")]
+    [JsonDerivedType(typeof(Widgets.DataBlocksSettings), "datablocks")]
     public abstract class WidgetSettings
     {
         public string Id { get; set; } = Guid.NewGuid().ToString("N").Substring(0, 8);
@@ -136,6 +153,8 @@ namespace vibeRacingOverlays.App.Core
         public Rendering.TextWeight TextWeight { get; set; } = Rendering.TextWeight.SemiBold;
 
         [JsonIgnore] public abstract string TypeName { get; }
+        /// <summary>The preview and the checks use the demo with flags, faster traffic, a spin and a pit stop (for widgets that show nothing without them).</summary>
+        [JsonIgnore] public virtual bool DemoEvents { get { return false; } }
     }
 
     /// <summary>Saved settings of one widget type, reusable in every layout.</summary>

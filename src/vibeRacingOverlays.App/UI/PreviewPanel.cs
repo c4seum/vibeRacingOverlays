@@ -19,27 +19,29 @@ namespace vibeRacingOverlays.App.UI
     public sealed class PreviewData : IDisposable
     {
         readonly TelemetryService main;
-        TelemetryService single, multi, singlePractice, multiPractice;
+        readonly Dictionary<(bool Multi, bool Practice, bool Events), TelemetryService> demos = new Dictionary<(bool, bool, bool), TelemetryService>();
 
         public PreviewData(TelemetryService main) { this.main = main; }
 
         public bool LiveAvailable { get { return main.IRacingConnected; } }
 
-        public RaceSnapshot Get(PreviewSource src, bool practice = false)
+        public RaceSnapshot Get(PreviewSource src, bool practice = false, bool events = false)
         {
             switch (src)
             {
-                case PreviewSource.DemoSingleClass: return (practice ? Demo(ref singlePractice, false, true) : Demo(ref single, false, false)).Latest;
-                case PreviewSource.DemoMulticlass: return (practice ? Demo(ref multiPractice, true, true) : Demo(ref multi, true, false)).Latest;
+                case PreviewSource.DemoSingleClass: return Demo(false, practice, events).Latest;
+                case PreviewSource.DemoMulticlass: return Demo(true, practice, events).Latest;
                 default: return main.Latest;
             }
         }
 
-        static TelemetryService Demo(ref TelemetryService svc, bool multiClass, bool practice)
+        TelemetryService Demo(bool multiClass, bool practice, bool events)
         {
-            if (svc == null)
+            TelemetryService svc;
+            if (!demos.TryGetValue((multiClass, practice, events), out svc))
             {
-                svc = new TelemetryService { Mode = SourceMode.Demo, DemoMultiClass = multiClass, DemoPractice = practice, SnapshotHz = 5 };
+                svc = new TelemetryService { Mode = SourceMode.Demo, DemoMultiClass = multiClass, DemoPractice = practice, DemoEvents = events, SnapshotHz = 5 };
+                demos[(multiClass, practice, events)] = svc;
                 svc.Start();
             }
             return svc;
@@ -47,10 +49,7 @@ namespace vibeRacingOverlays.App.UI
 
         public void Dispose()
         {
-            if (single != null) single.Dispose();
-            if (multi != null) multi.Dispose();
-            if (singlePractice != null) singlePractice.Dispose();
-            if (multiPractice != null) multiPractice.Dispose();
+            foreach (var d in demos.Values) d.Dispose();
         }
     }
 
@@ -172,7 +171,7 @@ namespace vibeRacingOverlays.App.UI
             var src = (PreviewSource)Math.Max(0, sourceBox.SelectedIndex);
             // widgets with session profiles: the demo session follows the P&Q / Race switch of the settings
             bool practice = ws is ISessionProfiles && SettingsPanel.Kind == SessionKind.PracticeQualify;
-            var snap = data.Get(src, practice);
+            var snap = data.Get(src, practice, ws != null && ws.DemoEvents);
 
             if (renderer == null) renderer = new WpfRenderer(settings.Font);
             renderer.SetFont(settings.Font);

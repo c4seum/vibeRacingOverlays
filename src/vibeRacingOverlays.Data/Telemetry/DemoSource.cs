@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using vibeRacingOverlays.Data.Engine;
 using vibeRacingOverlays.Data.IRSdk;
 
 namespace vibeRacingOverlays.Data.Telemetry
@@ -43,6 +44,7 @@ namespace vibeRacingOverlays.Data.Telemetry
         readonly Random rnd = new Random(7);
         readonly Stopwatch clock = Stopwatch.StartNew();
         SessionInfo session;
+        readonly EngineModule[] modules = EngineModule.All();   // only for their Demo
         bool sessionSent;
         double simTime = 0;
         double lastWall;
@@ -65,6 +67,7 @@ namespace vibeRacingOverlays.Data.Telemetry
             this.multiClass = multiClass;
             this.practice = practice;
             this.events = events;
+            DemoCar.Build(TrackKm * 1000);
             BuildField();
         }
 
@@ -109,6 +112,7 @@ namespace vibeRacingOverlays.Data.Telemetry
                 TrackName = "spa up", TrackDisplayName = "Circuit de Spa-Francorchamps (Demo)", TrackConfig = "Grand Prix",
                 TrackLengthKm = TrackKm, NumCarClasses = multiClass ? 2 : 1, FuelMaxLtr = MaxFuel, MaxFuelPct = 1, DriverCarEstLapTime = 137.5,
                 TrackSurfaceTemp = "32.40 C",
+                PitSpeedLimit = 60 / 3.6, PitBoxPct = 0.985, SectorStarts = new[] { 0, 0.31, 0.68 },
                 // like most official races: penalty at 17x and every 8x after that, DQ at 25x (practice: unlimited)
                 IncidentLimit = practice ? -1 : 25, IncidentWarningInitial = practice ? -1 : 17, IncidentWarningSubsequent = practice ? -1 : 8,
             };
@@ -381,7 +385,8 @@ namespace vibeRacingOverlays.Data.Telemetry
                     s.OnPitRoad = pitLane;
                     s.LapLastLapTime = c.Last;
                     s.LapBestLapTime = c.Best;
-                    s.Speed = inPit ? 0 : 62f;
+                    s.Car = DemoCar.At(frac < 0 ? 0 : frac, simTime, pitLane, inPit);
+                    s.Speed = s.Car.Speed;
                     bool timed = c.Best > 0 && !pitLane;
                     s.DeltaSessionBest = Delta(c, frac, c.Best, timed);
                     s.DeltaBest = Delta(c, frac, c.Best - 0.35, timed);      // an older, quicker lap
@@ -391,6 +396,7 @@ namespace vibeRacingOverlays.Data.Telemetry
             }
             // unused slots
             for (int i = cars.Count; i < TelemetryState.MaxCars; i++) { s.CarIdxTrackSurface[i] = -1; s.CarIdxLapDistPct[i] = -1; }
+            foreach (var m in modules) m.Demo(s, session, events);
             return s;
         }
     }

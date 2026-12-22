@@ -18,20 +18,23 @@ namespace vibeRacingOverlays.App.Panels
     {
         static readonly WidgetFont[] Fonts = { WidgetFont.Lexend, WidgetFont.TitilliumWeb, WidgetFont.Orbitron, WidgetFont.JetBrainsMono, WidgetFont.Rajdhani };
 
-        public static bool Run(string file)
+        public static bool Run(string file, string[] only = null)
         {
             var log = new StringBuilder();
             int drawings = 0, errors = 0;
             double ms = 0;
             foreach (var (multi, practice) in new[] { (false, false), (true, false), (false, true), (true, true) })
-            using (var svc = new TelemetryService { Mode = SourceMode.Demo, DemoMultiClass = multi, DemoPractice = practice })
+            foreach (bool events in new[] { false, true })
             {
+                var catalog = Widget.Catalog.Where(e => e.Make().DemoEvents == events && (only == null || only.Contains(e.Name, StringComparer.OrdinalIgnoreCase))).ToList();
+                if (catalog.Count == 0) continue;
+                using var svc = new TelemetryService { Mode = SourceMode.Demo, DemoMultiClass = multi, DemoPractice = practice, DemoEvents = events };
                 svc.Start();
                 var until = DateTime.UtcNow.AddSeconds(30);
                 while (svc.Latest.SessionTime < 600 && DateTime.UtcNow < until) System.Threading.Thread.Sleep(50);
                 var snap = svc.Latest;
                 Awkward(snap);
-                foreach (var entry in Widget.Catalog)
+                foreach (var entry in catalog)
                 foreach (var style in new[] { WidgetStyle.Klasse, WidgetStyle.Focus })
                 foreach (var content in new[] { "default", "all", "little" })
                 foreach (var font in Fonts)

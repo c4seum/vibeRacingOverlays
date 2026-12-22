@@ -69,6 +69,10 @@ namespace vibeRacingOverlays.Data.IRSdk
         public double FuelMaxLtr;
         public double MaxFuelPct = 1;
         public double DriverCarEstLapTime;
+        /// <summary>Pit lane speed limit in m/s (0 = unknown) and the player's pit box as part of the lap (-1 = unknown).</summary>
+        public double PitSpeedLimit, PitBoxPct = -1;
+        /// <summary>Where each sector starts (0..1), the first at 0.</summary>
+        public double[] SectorStarts = new double[0];
         public Dictionary<int, DriverEntry> Drivers = new Dictionary<int, DriverEntry>();
         public List<SessionEntry> Sessions = new List<SessionEntry>();
         public List<ResultPosition> QualifyResults = new List<ResultPosition>();
@@ -112,6 +116,10 @@ namespace vibeRacingOverlays.Data.IRSdk
             s.FuelMaxLtr = YamlLite.Num(root, "DriverInfo.DriverCarFuelMaxLtr");
             s.MaxFuelPct = YamlLite.Num(root, "DriverInfo.DriverCarMaxFuelPct", 1);
             s.DriverCarEstLapTime = YamlLite.Num(root, "DriverInfo.DriverCarEstLapTime");
+            string limit = YamlLite.Str(root, "WeekendInfo.TrackPitSpeedLimit");   // "72.00 kph"
+            s.PitSpeedLimit = YamlLite.ParseNumber(limit) / (limit.IndexOf("mph", StringComparison.OrdinalIgnoreCase) >= 0 ? 2.236936 : 3.6);
+            s.PitBoxPct = YamlLite.Num(root, "DriverInfo.DriverPitTrkPct", -1);
+            s.SectorStarts = YamlLite.List(root, "SplitTimeInfo.Sectors").Select(o => YamlLite.Num(o, "SectorStartPct")).OrderBy(p => p).ToArray();
 
             foreach (var o in YamlLite.List(root, "DriverInfo.DriverTires"))
             {

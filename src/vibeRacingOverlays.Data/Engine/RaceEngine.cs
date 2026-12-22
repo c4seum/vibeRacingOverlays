@@ -50,6 +50,7 @@ namespace vibeRacingOverlays.Data.Engine
         /// <summary>Longest we believe another car is being towed (a tow takes minutes at most; after that it's a disconnect).</summary>
         const double TowMax = 300;
         readonly FuelTracker fuel;
+        readonly EngineModule[] modules = EngineModule.All();
         SessionInfo session;
         int sessionNum = -1;
         long version;
@@ -57,13 +58,19 @@ namespace vibeRacingOverlays.Data.Engine
         public SessionInfo Session { get { return session; } }
 
         /// <param name="fuel">The fuel measurement to continue (it outlives an engine: iRacing restarts the sim between the sessions of an event); null = a new one.</param>
-        public RaceEngine(FuelTracker fuel = null) { this.fuel = fuel ?? new FuelTracker(); ResetTrackers(); }
+        public RaceEngine(FuelTracker fuel = null, EngineStore store = null)
+        {
+            this.fuel = fuel ?? new FuelTracker();
+            foreach (var m in modules) m.Store = store;
+            ResetTrackers();
+        }
 
         void ResetTrackers()
         {
             for (int i = 0; i < trackers.Length; i++) trackers[i] = new Tracker();
             fuelLine = null; fuelLineLap = int.MinValue; fuelLinePrevPit = false;
             playerLapAtCheckered = int.MinValue;
+            foreach (var m in modules) m.Reset();
         }
 
         public void SetSession(SessionInfo s)
@@ -173,6 +180,9 @@ namespace vibeRacingOverlays.Data.Engine
                     foreach (var k in tr.Times.Keys.Where(k => k < min).ToList()) tr.Times.Remove(k);
                 }
             }
+            foreach (var m in modules)
+                try { m.Track(s, session); }
+                catch (Exception ex) { System.Diagnostics.Debug.WriteLine(m.GetType().Name + ": " + ex); }   // never the other widgets too
         }
 
         static double CarProgress(TelemetryState s, int i, Tracker tr)
@@ -206,6 +216,10 @@ namespace vibeRacingOverlays.Data.Engine
             snap.DeltaBest = s.DeltaBest;
             snap.DeltaSessionBest = s.DeltaSessionBest;
             snap.DeltaOptimal = s.DeltaOptimal;
+            snap.Car = s.Car;
+            snap.PitSpeedLimit = session.PitSpeedLimit;
+            snap.PitBoxPct = session.PitBoxPct;
+            snap.SectorStarts = session.SectorStarts;
             snap.TrackName = session.TrackDisplayName;
             snap.TrackLengthKm = session.TrackLengthKm;
             snap.TrackTemp = s.TrackTemp;
@@ -357,6 +371,9 @@ namespace vibeRacingOverlays.Data.Engine
             snap.PlayerSessionDone = PlayerSessionDone(snap, s);
             BuildRelative(snap, s);
             BuildFuel(snap, s, overallLeader);
+            foreach (var m in modules)
+                try { m.Build(snap, s, session); }
+                catch (Exception ex) { System.Diagnostics.Debug.WriteLine(m.GetType().Name + ": " + ex); }
             return snap;
         }
 

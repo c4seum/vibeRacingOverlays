@@ -37,6 +37,9 @@ namespace vibeRacingOverlays.Data.Engine
         public string ActiveSource { get { var a = active; return a != null ? a.Name : "-"; } }
         public bool IRacingConnected { get { return iracing.Connected; } }
 
+        /// <summary>Where the modules keep what they measure in iRacing (track shapes, pit loss...); null = nowhere. The demo never writes. Set before Start.</summary>
+        public string StoreFolder;
+
         volatile bool resetFuel;
 
         /// <summary>Starts the fuel averages again (after a caution or an incident skewed them); done on the telemetry thread.</summary>
@@ -70,7 +73,7 @@ namespace vibeRacingOverlays.Data.Engine
                     if (src != active)
                     {
                         active = src;
-                        engine = new RaceEngine(src == iracing ? iracingFuel : null);
+                        engine = src == iracing ? new RaceEngine(iracingFuel, StoreFolder != null ? new EngineStore(StoreFolder) : null) : new RaceEngine();
                         // the new engine needs the session info, which a source normally only sends when it changes
                         if (src != null) src.ResendSession();
                         lastState = null;

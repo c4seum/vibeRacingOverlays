@@ -187,5 +187,28 @@ namespace vibeRacingOverlays.Data.Model
         /// <summary>Cars in the world sorted by relative time, ahead of the player first.</summary>
         public List<CarInfo> Relative = new List<CarInfo>();
         public FuelInfo Fuel = new FuelInfo();
+
+        /// <summary>The player's own car and the weather in the last frame (null: no data yet).</summary>
+        public PlayerCarState Car;
+        /// <summary>From the session info: pit speed limit (m/s, 0 = unknown), the player's pit box (0..1 of the lap, -1 = unknown), sector starts (0..1).</summary>
+        public double PitSpeedLimit, PitBoxPct = -1;
+        public double[] SectorStarts = new double[0];
+
+        // results of the modules (Engine\Modules), never null
+        public Engine.Modules.InputTraceInfo Inputs = Engine.Modules.InputTraceInfo.Empty;
+        public Engine.Modules.RadarInfo Radar = Engine.Modules.RadarInfo.Empty;
+        public Engine.Modules.FasterClassInfo FasterClass = Engine.Modules.FasterClassInfo.Empty;
+        public Engine.Modules.FlagsInfo Flag = Engine.Modules.FlagsInfo.Empty;
+        public Engine.Modules.PitRejoinInfo PitRejoin = Engine.Modules.PitRejoinInfo.Empty;
+        public Engine.Modules.PitAssistInfo PitAssist = Engine.Modules.PitAssistInfo.Empty;
+        public Engine.Modules.TrackRejoinInfo TrackRejoin = Engine.Modules.TrackRejoinInfo.Empty;
+        public Engine.Modules.WeatherInfo Weather = Engine.Modules.WeatherInfo.Empty;
+        public Engine.Modules.FuelDeltaInfo FuelDelta = Engine.Modules.FuelDeltaInfo.Empty;
+        public Engine.Modules.TrackMapInfo TrackMap = Engine.Modules.TrackMapInfo.Empty;
+        public Engine.Modules.SectorsInfo Sectors = Engine.Modules.SectorsInfo.Empty;
+        public Engine.Modules.DuelInfo Duel = Engine.Modules.DuelInfo.Empty;
+        public Engine.Modules.CornerSpeedInfo CornerSpeed = Engine.Modules.CornerSpeedInfo.Empty;
+        public Engine.Modules.CarSettingsInfo CarSettings = Engine.Modules.CarSettingsInfo.Empty;
+        public Engine.Modules.TiresInfo Tires = Engine.Modules.TiresInfo.Empty;
     }
 }

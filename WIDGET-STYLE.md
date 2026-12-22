@@ -181,3 +181,12 @@ public sealed class SessionInfoWidget : Widget
 ## Classic
 
 Standings, Relative and Fuel calculator also have the style `Classic`: the look up to 1.5 (`Draw` in `Widgets/`), for widgets made before the styles. Existing files have no `Style`, so they load as Classic and look the same. Don't develop it further: a new column gets a simple Classic cell and stays off by default. Its defaults are in `defaults/classic`. Settings marked `ClassicOnly` or `PanelOnly` only show for that kind of style.
+
+## Calculations, demo data and quick checks for a widget
+
+- **Raw telemetry** of the player's car and the weather is in `snap.Car` (`PlayerCarState`: pedals, steering, spotter, warnings, wind, dc... values, tires). Null values = this car doesn't have them. All cars are in `snap.Cars` / `snap.Relative`.
+- **Calculations** don't belong in the widget: they go in the widget's module, `Data/Engine/Modules/XxxModule.cs` (`EngineModule`): `Track` runs 60 times a second (cheap, no allocations), `Build` 20 times a second and puts a **new** `XxxInfo` in the snapshot (widgets read it on another thread). `Reset` = another session.
+- **Kept between sessions** (a track shape, the pit loss): `Store` in the module, one JSON file per track (and car). It is null in the demo and in tests: then nothing is kept.
+- **Demo**: override `Demo` in the module to change the demo's telemetry, so the preview has something to show. What other widgets react to too (flags, a spin, a pit stop) only when `events` is true; the widget's settings then return true for `DemoEvents`. Moments in the demo with events, by `SessionTime % 120`: flags and GTP traffic all the time, a spin 60-75, driving to the pit box 90-115.
+- **Quick checks**: `--only "Track map"` (comma separated type names) after `--layout-check <file>` or `--snapshot <folder>` does only those widgets. Always with `--settings-dir <scratch folder>`.
+- A warning widget overrides `ShouldShow` to stay off the screen while there is nothing to say (`base.ShouldShow(snap) && ...`); in Edit layout it always shows.

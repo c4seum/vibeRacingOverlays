@@ -75,7 +75,7 @@ namespace vibeRacingOverlays.App.Panels
                 }
                 else if (c.IsKey && p.S.KeyBg != 0) p.Rect(bx, by, b.W, b.H, p.S.KeyBg);
                 // label and value are one group, centred in the box
-                float lh = label * 1.35f, vh = size * 1.1f, top = by + Math.Max(0, (b.H - lh - vh) / 2);
+                float lh = label * 1.35f, vh = Math.Min(size * 1.1f, b.H - label * 1.35f), top = by + Math.Max(0, (b.H - lh - vh) / 2);
                 p.List.Text(bx + pad, top, b.W - 2 * pad, lh, c.Label, label, lab, Align.Left, false, TextFit.Shrink);
                 p.List.Text(bx + pad, top + lh, b.W - 2 * pad, vh, c.Value, size, ink, Align.Left, true, TextFit.Shrink);
             }

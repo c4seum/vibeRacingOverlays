@@ -274,6 +274,23 @@ namespace vibeRacingOverlays.App.Widgets
             if (s is StandingsSettings) return new StandingsWidget((StandingsSettings)s);
             if (s is RelativeSettings) return new RelativeWidget((RelativeSettings)s);
             if (s is FuelSettings) return new FuelWidget((FuelSettings)s);
+            if (s is InputsSettings) return new InputsWidget((InputsSettings)s);
+            if (s is DeltaSettings) return new DeltaWidget((DeltaSettings)s);
+            if (s is RadarSettings) return new RadarWidget((RadarSettings)s);
+            if (s is FasterClassSettings) return new FasterClassWidget((FasterClassSettings)s);
+            if (s is FlagsSettings) return new FlagsWidget((FlagsSettings)s);
+            if (s is PitRejoinSettings) return new PitRejoinWidget((PitRejoinSettings)s);
+            if (s is PitAssistSettings) return new PitAssistWidget((PitAssistSettings)s);
+            if (s is TrackRejoinSettings) return new TrackRejoinWidget((TrackRejoinSettings)s);
+            if (s is WeatherSettings) return new WeatherWidget((WeatherSettings)s);
+            if (s is FuelDeltaSettings) return new FuelDeltaWidget((FuelDeltaSettings)s);
+            if (s is TrackMapSettings) return new TrackMapWidget((TrackMapSettings)s);
+            if (s is SectorsSettings) return new SectorsWidget((SectorsSettings)s);
+            if (s is DuelSettings) return new DuelWidget((DuelSettings)s);
+            if (s is CornerSpeedSettings) return new CornerSpeedWidget((CornerSpeedSettings)s);
+            if (s is CarSettingsSettings) return new CarSettingsWidget((CarSettingsSettings)s);
+            if (s is TiresSettings) return new TiresWidget((TiresSettings)s);
+            if (s is DataBlocksSettings) return new DataBlocksWidget((DataBlocksSettings)s);
             throw new NotSupportedException(s.GetType().Name);
         }
 
@@ -283,6 +300,23 @@ namespace vibeRacingOverlays.App.Widgets
             ("Standings", () => new StandingsSettings()),
             ("Relative", () => new RelativeSettings()),
             ("Fuel calculator", () => new FuelSettings()),
+            ("Inputs", () => new InputsSettings()),
+            ("Delta", () => new DeltaSettings()),
+            ("Radar", () => new RadarSettings()),
+            ("Faster class", () => new FasterClassSettings()),
+            ("Flags", () => new FlagsSettings()),
+            ("Pit rejoin", () => new PitRejoinSettings()),
+            ("Pit assist", () => new PitAssistSettings()),
+            ("Track rejoin", () => new TrackRejoinSettings()),
+            ("Weather", () => new WeatherSettings()),
+            ("Fuel delta", () => new FuelDeltaSettings()),
+            ("Track map", () => new TrackMapSettings()),
+            ("Sectors", () => new SectorsSettings()),
+            ("Duel", () => new DuelSettings()),
+            ("Corner speed", () => new CornerSpeedSettings()),
+            ("Car settings", () => new CarSettingsSettings()),
+            ("Tires", () => new TiresSettings()),
+            ("Data blocks", () => new DataBlocksSettings()),
         };
     }
 }

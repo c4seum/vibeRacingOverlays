@@ -43,7 +43,7 @@ namespace vibeRacingOverlays.App
             if (snapIdx >= 0)
             {
                 string dir = snapIdx + 1 < e.Args.Length ? e.Args[snapIdx + 1] : ".";
-                RenderSnapshots(dir, Array.IndexOf(e.Args, "--live") >= 0);
+                RenderSnapshots(dir, Array.IndexOf(e.Args, "--live") >= 0, Only(e.Args));
                 Shutdown();
                 return;
             }
@@ -52,7 +52,7 @@ namespace vibeRacingOverlays.App
             int checkIdx = Array.IndexOf(e.Args, "--layout-check");
             if (checkIdx >= 0)
             {
-                Shutdown(Panels.LayoutCheck.Run(checkIdx + 1 < e.Args.Length ? e.Args[checkIdx + 1] : "layout-check.txt") ? 0 : 1);
+                Shutdown(Panels.LayoutCheck.Run(checkIdx + 1 < e.Args.Length ? e.Args[checkIdx + 1] : "layout-check.txt", Only(e.Args)) ? 0 : 1);
                 return;
             }
 
@@ -89,7 +89,7 @@ namespace vibeRacingOverlays.App
             library.Start(settingsSaved);   // takes in preset files that were added or changed while the app was closed
             UI.ThemeManager.Apply(settings.Theme);
             TextMeasure.SetFont(settings.Font);
-            telemetry = new TelemetryService { Mode = settings.Source, LivePositions = settings.LivePositions };
+            telemetry = new TelemetryService { Mode = settings.Source, LivePositions = settings.LivePositions, StoreFolder = System.IO.Path.Combine(AppSettings.Folder, "measured") };
             telemetry.Start();
             overlays = new OverlayManager(settings, telemetry);
 
@@ -354,7 +354,14 @@ namespace vibeRacingOverlays.App
             }
         }
 
-        static void RenderSnapshots(string dir, bool live)
+        /// <summary>--only "Name[,Name...]": --snapshot and --layout-check only do these widget types (much quicker); null = all.</summary>
+        static string[] Only(string[] args)
+        {
+            int i = Array.IndexOf(args, "--only");
+            return i >= 0 && i + 1 < args.Length ? args[i + 1].Split(',') : null;
+        }
+
+        static void RenderSnapshots(string dir, bool live, string[] only)
         {
             Directory.CreateDirectory(dir);
             var font = AppSettings.Load().Font;
@@ -362,9 +369,14 @@ namespace vibeRacingOverlays.App
             var runs = live ? new[] { (Mode: SourceMode.IRacing, Multi: true, Practice: false, Suffix: "") }
                             : new[] { (Mode: SourceMode.Demo, Multi: false, Practice: false, Suffix: "_single"), (Mode: SourceMode.Demo, Multi: true, Practice: false, Suffix: "_multi"),
                                       (Mode: SourceMode.Demo, Multi: false, Practice: true, Suffix: "_single_pq"), (Mode: SourceMode.Demo, Multi: true, Practice: true, Suffix: "_multi_pq") };
+            var catalog = Widget.Catalog.Where(e => only == null || only.Contains(e.Name, StringComparer.OrdinalIgnoreCase)).ToList();
             foreach (var run in runs)
+            foreach (bool events in live ? new[] { false } : new[] { false, true })
             {
-                using (var svc = new TelemetryService { Mode = run.Mode, DemoMultiClass = run.Multi, DemoPractice = run.Practice })
+                // live: every widget; demo: each in the kind of demo it is made for
+                var types = catalog.Where(e => live || e.Make().DemoEvents == events).ToList();
+                if (types.Count == 0) continue;
+                using (var svc = new TelemetryService { Mode = run.Mode, DemoMultiClass = run.Multi, DemoPractice = run.Practice, DemoEvents = events })
                 {
                     svc.Start();
                     var until = DateTime.UtcNow.AddSeconds(live ? 8 : 30);
@@ -375,14 +387,14 @@ namespace vibeRacingOverlays.App
 
                     // default settings per widget type in every style, plus the user's own saved overlays
                     var mine = AppSettings.Load();
-                    var jobs = Widget.Catalog.Select(e => { var ws = e.Make(); return (ws, ws.TypeName); })
-                        .Concat(Widget.Catalog.SelectMany(e => new[] { Panels.WidgetStyle.Klasse, Panels.WidgetStyle.Focus }.Select(st =>
+                    var jobs = types.Select(e => { var ws = e.Make(); return (ws, ws.TypeName); })
+                        .Concat(types.SelectMany(e => new[] { Panels.WidgetStyle.Klasse, Panels.WidgetStyle.Focus }.Select(st =>
                         {
                             var ws = mine.DefaultsFor(e.Make().GetType(), st);
                             return (ws, ws.TypeName + " " + st);
                         })))
-                        .Concat(AppSettings.Load().Widgets.Select(ws => (ws, "user " + ws.Title)))
-                        .Concat(new[] { ((WidgetSettings)NarrowStandings(), "standings narrow") });
+                        .Concat(AppSettings.Load().Widgets.Where(ws => only == null && !events).Select(ws => (ws, "user " + ws.Title)))
+                        .Concat(new[] { ((WidgetSettings)NarrowStandings(), "standings narrow") }.Where(j => only == null && !events));
                     foreach (var job in jobs)
                     {
                         var dl = new DisplayList();
@@ -395,7 +407,7 @@ namespace vibeRacingOverlays.App
                     }
 
                     // relative with the cars right ahead and behind in the pits, in both "Cars in the pits" styles (demo only: changes the snapshot)
-                    if (!live && snap.Player != null)
+                    if (!live && only == null && !events && snap.Player != null)
                     {
                         int pi = snap.Relative.IndexOf(snap.Player);
                         foreach (int k in new[] { pi - 1, pi + 1 })
