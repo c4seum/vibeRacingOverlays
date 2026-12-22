@@ -371,7 +371,7 @@ namespace vibeRacingOverlays.App.UI
                 AddRows(card, t, d, props);
                 if (items == null) return;
                 AddHint(card, items.Hint);
-                card.Children.Add(new ListEditor(items.Get(), items.Defs, false, Changed, this));
+                card.Children.Add(new ListEditor(items.Get(), items.Defs, false, Changed, this, items.FixedOrder));
             }
 
             static void AddHint(Panel card, string text)
@@ -655,14 +655,16 @@ namespace vibeRacingOverlays.App.UI
                 readonly bool widths;
                 readonly Action changed;
                 readonly Editor owner;
+                readonly bool fixedOrder;
 
-                public ListEditor(List<ColumnConfig> list, IReadOnlyList<ColumnDef> defs, bool widths, Action changed, Editor owner)
+                public ListEditor(List<ColumnConfig> list, IReadOnlyList<ColumnDef> defs, bool widths, Action changed, Editor owner, bool fixedOrder = false)
                 {
                     this.list = list;
                     this.defs = defs;
                     this.widths = widths;
                     this.changed = changed;
                     this.owner = owner;
+                    this.fixedOrder = fixedOrder;
                     Build();
                 }
 
@@ -687,7 +689,7 @@ namespace vibeRacingOverlays.App.UI
                         down.Click += (s, e) => Move(index, 1);
                         buttons.Children.Add(up);
                         buttons.Children.Add(down);
-                        g.Children.Add(buttons);
+                        if (!fixedOrder) g.Children.Add(buttons);
 
                         var cb = new CheckBox { Content = def.Label, IsChecked = col.Enabled, VerticalAlignment = VerticalAlignment.Center };
                         string tip;
