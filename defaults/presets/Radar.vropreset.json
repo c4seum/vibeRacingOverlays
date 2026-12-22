@@ -1,0 +1,22 @@
+{
+  "Format": "vibeRacingOverlays.preset",
+  "AppVersion": "1.6.0",
+  "Name": "Radar",
+  "Widget": {
+    "type": "radar",
+    "TypeName": "Radar",
+    "Display": "Bars",
+    "Side": "Both",
+    "Ahead": 15,
+    "Behind": 15,
+    "Title": "Radar",
+    "BackgroundOpacity": 0.9,
+    "RefreshHz": 30,
+    "Show": "InCar",
+    "Font": "Lexend",
+    "TextWeight": "SemiBold",
+    "Style": "Klasse",
+    "SizeMode": "Fit",
+    "TextSize": 15
+  }
+}
