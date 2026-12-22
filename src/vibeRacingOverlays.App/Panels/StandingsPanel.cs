@@ -30,7 +30,7 @@ namespace vibeRacingOverlays.App.Widgets
             var table = new Table { Cell = cells.Draw };
             foreach (var c in pr.Columns)
             {
-                if (!c.Enabled || !multi && c.Key == "classbar") continue;
+                if (!c.Enabled || !multi && c.Key == "classbar" || !Shows(c, snap)) continue;
                 var col = cells.Make(c, pr.AvailableColumns.First(d => d.Key == c.Key));
                 if (col != null) table.Columns.Add(col);
             }

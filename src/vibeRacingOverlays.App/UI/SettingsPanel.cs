@@ -156,10 +156,11 @@ namespace vibeRacingOverlays.App.UI
                     CollectCards(cards, profile, defProfile);
                 }
                 CollectCards(cards, ws, defaults);
+                if (ws is ISessionColumns) cards.Add((GroupRank("Columns"), SessionColumnsCard));   // right below the column list
                 foreach (var c in cards.OrderBy(c => c.Rank)) c.Draw();   // stable: profile cards before widget cards of the same rank
             }
 
-            static string KindName(SessionKind k) { return k == SessionKind.Race ? "Race" : "Practice & qualifying"; }
+            static string KindName(SessionKind k) { return SessionColumnsTable.KindName(k); }
 
             PropertyInfo ProfileProp(object profile) { return ws.GetType().GetProperties().First(p => p.GetIndexParameters().Length == 0 && ReferenceEquals(p.GetValue(ws), profile)); }
 
@@ -202,6 +203,20 @@ namespace vibeRacingOverlays.App.UI
                     Rebuild();
                 };
                 Ui.Row(card, "Copy", copy, null, null);
+            }
+
+            /// <summary>All columns on or off per session type in one table; the column list above it holds the order and the formats.</summary>
+            void SessionColumnsCard()
+            {
+                ISessionColumns t = (ISessionColumns)ws, d = (ISessionColumns)defaults;
+                var card = Ui.Card(host, Header("Columns per session type", () => SessionColumnsTable.Same(t, d), () => SessionColumnsTable.Copy(d, t)));
+                AddHint(card, "Which columns show in which session. Order and format are in the list above.");
+                // widgets with profiles have this switch at the top, for all their settings
+                if (!(ws is ISessionProfiles))
+                    Ui.Row(card, "Preview", Ui.Segmented(new object[] { KindName(SessionKind.PracticeQualify), KindName(SessionKind.Race) }, KindName(Kind),
+                        v => { Kind = (string)v == KindName(SessionKind.Race) ? SessionKind.Race : SessionKind.PracticeQualify; if (KindChanged != null) KindChanged(); }),
+                        "Which session the preview shows (demo data only); it changes nothing in the widget", null);
+                SessionColumnsTable.Build(card, t, label => { string tip; return ItemTips.TryGetValue(label, out tip) ? tip : null; }, Changed, refreshers.Add);
             }
 
             sealed class SettingProp { public PropertyInfo P; public SettingAttribute A; }
@@ -611,21 +626,24 @@ namespace vibeRacingOverlays.App.UI
             /// <summary>What a column or header item shows, where its name doesn't say it all (tooltip in the lists).</summary>
             static readonly Dictionary<string, string> ItemTips = new Dictionary<string, string>
             {
-                { "Class color bar (multiclass only)", "A bar in the colour of the car's class; only in multiclass sessions" },
+                { "Class (multiclass only)", "The class of the car, only in multiclass sessions: its colour with 1 to 4 pieces (1 = the fastest class, the same mark as in the class headers), as a narrow bar or a wider symbol, or with the class name" },
                 { "Position", "Position in the class (overall when everyone is in one class)" },
                 { "Class position", "Position in the class" },
                 { "Positions gained", "Places gained (green) or lost (red) since the start of the race" },
                 { "Car brand", "Short name of the car brand, for example LAM or BMW" },
                 { "License / SR", "License class and safety rating, in the license colour" },
                 { "iRating change (est.)", "Estimated iRating gain or loss if the race ended now (green / red)" },
+                { "License, iRating and gain", "The three together as one label, narrower than three columns: license and safety rating, iRating, and in a race the estimated iRating gain or loss. You can switch off their own columns then" },
                 { "Gap to leader", "Time behind the leader of the class" },
                 { "Gap to fastest", "Difference to the fastest lap of the class" },
                 { "Interval", "Time to the car one position ahead" },
                 { "Gap to car ahead", "Difference to the lap time of the car one position ahead" },
+                { "Gap to fastest / gap to leader", "Practice & qualifying: difference to the fastest lap of the class. Race: time behind the leader of the class" },
+                { "Gap to car ahead / interval", "Practice & qualifying: difference to the lap time of the car one position ahead. Race: time to that car" },
                 { "Pit status and flags", "PIT, TOW, OUT (out lap), number of stops, and the flags: black flag, furled black flag (warning), meatball (repair), DQ" },
                 { "Laps in stint", "Laps since the car's last pit stop" },
                 { "Laps completed", "Number of laps the car has completed" },
-                { "Tire compound", "The tyres the car is on, when compounds differ in the field" },
+                { "Tire compound", "The tires each car is on. While everyone has the same: an empty column, no column at all (it comes back as soon as the tires differ), or always shown" },
                 { "Relative time", "Seconds ahead (+) or behind (-) you on track" },
                 { "Push what follows to the right", "Items below this one are aligned to the right of the header bar" },
                 { "Widget name", "The display name of the widget" },
@@ -695,6 +713,7 @@ namespace vibeRacingOverlays.App.UI
                         string tip;
                         if (ItemTips.TryGetValue(def.Label, out tip)) cb.ToolTip = tip;
                         cb.Click += (s, e) => { col.Enabled = cb.IsChecked == true; changed(); };
+                        owner.refreshers.Add(() => cb.IsChecked = col.Enabled);   // switched in the table per session type
                         Grid.SetColumn(cb, 1);
                         g.Children.Add(cb);
 

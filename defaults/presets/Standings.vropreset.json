@@ -74,6 +74,12 @@
           "Format": null
         },
         {
+          "Key": "rating",
+          "Enabled": false,
+          "Width": 120,
+          "Format": "L1k1"
+        },
+        {
           "Key": "gap",
           "Enabled": true,
           "Width": 50,
@@ -119,7 +125,7 @@
           "Key": "tire",
           "Enabled": true,
           "Width": 22,
-          "Format": "always"
+          "Format": "hide"
         }
       ],
       "Header": [
@@ -265,6 +271,12 @@
           "Format": null
         },
         {
+          "Key": "rating",
+          "Enabled": false,
+          "Width": 120,
+          "Format": "L1k1"
+        },
+        {
           "Key": "gap",
           "Enabled": true,
           "Width": 50,
@@ -310,7 +322,7 @@
           "Key": "tire",
           "Enabled": true,
           "Width": 22,
-          "Format": "always"
+          "Format": "hide"
         }
       ],
       "Header": [

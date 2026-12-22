@@ -25,7 +25,7 @@
         "Key": "classbar",
         "Enabled": true,
         "Width": 4,
-        "Format": null
+        "Format": "symbol"
       },
       {
         "Key": "pos",
@@ -68,6 +68,12 @@
         "Enabled": true,
         "Width": 40,
         "Format": "k1"
+      },
+      {
+        "Key": "rating",
+        "Enabled": false,
+        "Width": 120,
+        "Format": "L1k1"
       },
       {
         "Key": "pit",

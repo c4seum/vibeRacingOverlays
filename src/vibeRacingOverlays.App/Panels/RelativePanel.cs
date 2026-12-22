@@ -21,7 +21,7 @@ namespace vibeRacingOverlays.App.Widgets
             var table = new Table { Cell = cells.Draw };
             foreach (var c in s.Columns)
             {
-                if (!c.Enabled || snap.Classes.Count <= 1 && c.Key == "classbar") continue;
+                if (!s.Shows(c, snap.IsRace ? SessionKind.Race : SessionKind.PracticeQualify) || snap.Classes.Count <= 1 && c.Key == "classbar") continue;
                 var col = cells.Make(c, RelativeSettings.Defs.First(d => d.Key == c.Key));
                 if (col != null) table.Columns.Add(col);
             }

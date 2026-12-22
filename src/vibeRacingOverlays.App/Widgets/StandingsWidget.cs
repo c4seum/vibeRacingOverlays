@@ -75,6 +75,13 @@ namespace vibeRacingOverlays.App.Widgets
 
         // ---- columns the standings and the relative share: same formats and widths in both widgets
 
+        /// <summary>The class of the car. "bar" is what every widget had before the formats: a narrow mark in the class colour.</summary>
+        public static ColumnDef ClassColumn()
+        {
+            return new ColumnDef("classbar", "Class (multiclass only)", "", 4, true, Align.Left).Fit(f => f == "symbol" ? "8" : f == "name" ? "LMP2" : "", 0.85f, 4)
+                .WithFormats("bar", ("bar", "Color bar"), ("symbol", "Color + symbol"), ("name", "Color + class name"));
+        }
+
         public static ColumnDef NameColumn(float width)
         {
             return new ColumnDef("name", "Driver name", "DRIVER", width, true, Align.Left).UserWidth()
@@ -91,6 +98,13 @@ namespace vibeRacingOverlays.App.Widgets
         {
             return new ColumnDef("ir", "iRating", "iR", 40, true, Align.Right).Fit(f => f == "full" ? "8888" : f == "k0" ? "88k" : "8.8k")
                 .WithFormats("k1", RatingFormats);
+        }
+
+        /// <summary>License, iRating and the estimated gain as one label; off by default (DEVELOPMENT.md, "Changing a widget").</summary>
+        public static ColumnDef CombinedColumn()
+        {
+            return new ColumnDef("rating", "License, iRating and gain", "RATING", 120, false, Align.Left).Fit(ClassicCells.RatingSample, 1f, ClassicCells.RatingExtra)
+                .WithFormats("L1k1", ("L1k1", "A3.4  4.5k  +12"), ("L1full", "A3.4  4567  +12"), ("Lk1", "A  4.5k  +12"), ("Lfull", "A  4567  +12"));
         }
 
         public static ColumnDef LastLapColumn(bool on, string defaultFormat)
@@ -122,7 +136,7 @@ namespace vibeRacingOverlays.App.Widgets
             const float Small = 0.85f;
             return new[]
             {
-                new ColumnDef("classbar", "Class color bar (multiclass only)", "", 4, true, Align.Left).Fit(f => "", 1f, 4),
+                ClassColumn(),
                 new ColumnDef("pos", "Position", "P", 26, true, Align.Right).Fit("88"),
                 new ColumnDef("gain", "Positions gained", "+/-", 38, race, Align.Left).Fit("▲88"),
                 new ColumnDef("num", "Car number", "#", 34, true, Align.Center).Fit("888"),
@@ -131,6 +145,7 @@ namespace vibeRacingOverlays.App.Widgets
                 LicenseColumn(),
                 RatingColumn(),
                 new ColumnDef("irdelta", "iRating change (est.)", "iR+/-", 46, race, Align.Left).Fit("▲888"),
+                CombinedColumn(),
                 // race gaps: 53.0, 1:02.3 or +3L; P&Q: +0.532
                 new ColumnDef("gap", race ? "Gap to leader" : "Gap to fastest", "GAP", 50, true, Align.Right)
                     .Fit(f => race ? "88." + Digits(f) + "|8:88." + Digits(f) + "|+88L" : "+88." + Digits(f)).WithFormats(race ? "1" : "3", Decimals),
@@ -140,7 +155,7 @@ namespace vibeRacingOverlays.App.Widgets
                 LastLapColumn(true, race ? "1" : "3"),
                 new ColumnDef("best", "Best lap", "BEST", 62, !race, Align.Right).Fit(f => "8:88." + Digits(f)).WithFormats("3", LapDecimals),
                 new ColumnDef("tire", "Tire compound", "TIRE", 22, false, Align.Center)
-                    .WithFormats("differ", ("differ", "Only when mixed"), ("always", "Always")),
+                    .WithFormats("differ", ("differ", "Empty if all same"), ("hide", "Hide if all same"), ("always", "Always")),
                 new ColumnDef("pit", "Pit status and flags", "PIT", 42, true, Align.Center).Fit("TOW", Small, 10),
                 new ColumnDef("stint", "Laps in stint", "STINT", 32, race, Align.Right).Fit("88"),
             };
@@ -158,7 +173,7 @@ namespace vibeRacingOverlays.App.Widgets
             };
         }
     }
-    public sealed class StandingsSettings : WidgetSettings, ISessionProfiles, INormalizable
+    public sealed class StandingsSettings : WidgetSettings, ISessionProfiles, ISessionColumns, INormalizable
     {
         public override string TypeName { get { return "Standings"; } }
         [JsonIgnore] public override double ClassicTextSize { get { return FontSize; } }
@@ -180,6 +195,15 @@ namespace vibeRacingOverlays.App.Widgets
 
         public object Profile(SessionKind kind) { return kind == SessionKind.Race ? Race : PracticeQualify; }
         public StandingsProfile For(bool isRace) { return isRace ? Race : PracticeQualify; }
+
+        // the table switches the columns of both profiles; a column that means something else in the other kind of session has both names
+        public IReadOnlyList<ColumnDef> SessionColumns()
+        {
+            var race = StandingsDefs.Columns(SessionKind.Race);
+            return StandingsDefs.Columns(SessionKind.PracticeQualify).Select((d, i) => d.Label == race[i].Label ? d : new ColumnDef(d.Key, d.Label + " / " + race[i].Label.ToLowerInvariant(), "", 0, false, Align.Left)).ToList();
+        }
+        public bool ShowsColumn(string key, SessionKind kind) { return ((StandingsProfile)Profile(kind)).Column(key).Enabled; }
+        public void ShowColumn(string key, SessionKind kind, bool on) { ((StandingsProfile)Profile(kind)).Column(key).Enabled = on; }
 
         // ---- settings from before the P&Q / Race split (read once, then moved into both profiles)
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public NameStyle? NameStyle { get; set; }
@@ -246,6 +270,22 @@ namespace vibeRacingOverlays.App.Widgets
 
         public StandingsWidget(StandingsSettings s) : base(s) { this.s = s; }
 
+        const double TireHold = 60;
+        double mixedAt = double.NegativeInfinity;
+
+        /// <summary>
+        /// "Hide if all same": the tire column is there while the cars on track are on different tires, and a minute longer.
+        /// So one car that leaves the track and comes back doesn't change the width of the widget each time.
+        /// </summary>
+        bool Shows(ColumnConfig c, RaceSnapshot snap)
+        {
+            if (c.Key != "tire" || c.Format != "hide") return true;
+            // cars of which iRacing doesn't know the tires (-1) say nothing
+            if (snap.Cars.Where(x => x.InWorld && x.TireCompound >= 0).Select(x => x.TireCompound).Distinct().Skip(1).Any()) mixedAt = snap.SessionTime;
+            double since = snap.SessionTime - mixedAt;
+            return since >= 0 && since < TireHold;   // the time starts over in the next session
+        }
+
         static int Dec(ColumnConfig c, int fallback)
         {
             int d;
@@ -258,7 +298,7 @@ namespace vibeRacingOverlays.App.Widgets
             bool multi = snap.Classes.Count > 1;
             compoundsDiffer = snap.Cars.Where(c => c.InWorld).Select(c => c.TireCompound).Distinct().Count() > 1;
             float fs = (float)s.FontSize, rh = s.RowHeight, sp = Math.Max(0, s.ColumnSpacing);
-            var cols = TableColumns.Resolve(pr.Columns.Where(c => c.Enabled && (multi || c.Key != "classbar")), pr.AvailableColumns, fs, pr.ShowColumnTitles);
+            var cols = TableColumns.Resolve(pr.Columns.Where(c => c.Enabled && (multi || c.Key != "classbar") && Shows(c, snap)), pr.AvailableColumns, fs, pr.ShowColumnTitles);
             float width = Pad * 2 + cols.Sum(c => c.Width) + sp * Math.Max(0, cols.Count - 1);
             float y = 0;
 
@@ -401,7 +441,7 @@ namespace vibeRacingOverlays.App.Widgets
             switch (col.Key)
             {
                 case "classbar":
-                    dl.Rect(x, y + 2, w, h - 4, Argb.FromRgb(c.ClassColor));
+                    if (!ClassicCells.Class(dl, col, c, snap, x, y, w, h, fs, Argb.FromRgb(c.ClassColor))) dl.Rect(x, y + 2, w, h - 4, Argb.FromRgb(c.ClassColor));
                     break;
                 case "pos":
                     if (c.ClassPos > 0) dl.Text(x, y, w, h, c.ClassPos.ToString(), fs, text, Align.Right);
@@ -431,6 +471,7 @@ namespace vibeRacingOverlays.App.Widgets
                 case "ir":
                     dl.Text(x, y, w, h, Fmt.Rating(c.IRating, col.Format), fs, text, Align.Right);
                     break;
+                case "rating": ClassicCells.Rating(dl, col, c, snap.IsRace, x, y, w, h, fs, text, v => v); break;
                 case "irdelta":
                     if (c.IRatingDelta.HasValue)
                     {
@@ -465,7 +506,7 @@ namespace vibeRacingOverlays.App.Widgets
                 case "tire":
                     // iRacing reports a compound index per car; the names ("Hard", "Wet") only come for the player's car,
                     // so other car types in a multiclass field may show a best guess
-                    if (c.TireCompound >= 0 && c.InWorld && (col.Format == "always" || compoundsDiffer))
+                    if (c.TireCompound >= 0 && c.InWorld && (col.Format == "always" || col.Format == "hide" || compoundsDiffer))
                     {
                         string tireName;
                         if (!snap.TireNames.TryGetValue(c.TireCompound, out tireName) || string.IsNullOrEmpty(tireName)) tireName = c.TireCompound == 0 ? "Dry" : "Wet";

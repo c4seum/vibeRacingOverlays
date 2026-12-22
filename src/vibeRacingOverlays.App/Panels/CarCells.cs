@@ -34,7 +34,8 @@ namespace vibeRacingOverlays.App.Panels
 
         // ---------------------------------------------------------------- widths
 
-        const float ClassWidth = 0.28f, Arrow = 0.55f, ArrowGap = 0.2f, License = 1.15f, LicenseGap = 0.25f, NameMin = 6, NameMax = 14, NumberSize = 0.9f, LicenseSize = 0.88f, LeaderSize = 0.82f;
+        const float ClassWidth = 0.28f, SymbolWidth = 0.9f, SymbolHeight = 1.1f, ClassNameMax = 6, ClassGap = 0.35f, Arrow = 0.55f, ArrowGap = 0.2f, License = 1.15f, LicenseGap = 0.25f, NameMin = 6, NameMax = 14, NumberSize = 0.9f, LicenseSize = 0.88f, LeaderSize = 0.82f;
+        const float RatingPad = 0.25f, RatingGap = 0.35f;
 
         static string Digits(string format) { int d; return new string('8', int.TryParse(format, out d) ? d : 1); }
 
@@ -52,7 +53,19 @@ namespace vibeRacingOverlays.App.Panels
             }
             switch (c.Key)
             {
-                case "classbar": col.Align = Align.Left; col.Width = m => Math.Max(3, m.Of(ClassWidth)); break;
+                case "classbar":
+                    col.Align = Align.Left;
+                    if (f == "symbol") col.Width = m => m.Of(SymbolWidth);
+                    else if (f == "name")
+                    {
+                        // the longest class of the field; a class named after its car can be long
+                        float widest = 0;
+                        foreach (var k in snap.Classes) widest = Math.Max(widest, Metrics.Em(k.Name));
+                        float cls = memory.Keep("class", Math.Min(ClassNameMax, widest));
+                        col.Width = m => cls * m.Size(m.S.SmallSize) + 1 + (m.S.ClassChip ? 2 * m.Of(ClassGap) : Bar(m) + m.Of(ClassGap));
+                    }
+                    else col.Width = Bar;
+                    break;
                 case "pos":
                     col.Title = "P";
                     col.Width = m => m.Width("88") + (m.S.PositionBlock ? m.Of(0.5f) : 0);
@@ -84,6 +97,7 @@ namespace vibeRacingOverlays.App.Panels
                         : LetterWidth(m) + (sr.Length > 0 ? m.Of(LicenseGap) + m.Width(sr, LicenseSize) : 0);
                     break;
                 case "ir": Numbers("iR", f == "full" ? "8888" : f == "k0" ? "88k" : "8.8k|888"); break;
+                case "rating": col.Title = "Rating"; col.Align = Align.Left; col.Width = m => { var r = Rating(m, f); return r.License + r.IRating + r.Gain + (m.S.LicenseBlock ? m.Of(RatingPad) : 0); }; break;
                 case "gap": Numbers("Gap", GapSample(f), true); break;
                 case "int": Numbers("Int", GapSample(f)); break;
                 case "laps": Numbers("Laps", "888"); break;
@@ -100,6 +114,20 @@ namespace vibeRacingOverlays.App.Panels
         }
 
         string GapSample(string f) { return snap.IsRace ? "88." + Digits(f) + "|8:88." + Digits(f) + "|+88L" : "+88." + Digits(f); }
+        static float Bar(Metrics m) { return Math.Max(3, m.Of(ClassWidth)); }
+        /// <summary>
+        /// The parts of the combined column with the space before them: license, iRating and (only a race has one) the
+        /// estimated gain. Formats: L1 = license with safety rating, L = letter only; k1 = 4.5k, full = 4567.
+        /// </summary>
+        (float License, float IRating, float Gain) Rating(Metrics m, string f)
+        {
+            bool sr = f.StartsWith("L1");
+            float lic = m.S.LicenseBlock ? m.Width(sr ? "D8.8" : "D", LicenseSize) + 2 * m.Of(RatingPad)
+                : m.Width("D", LicenseSize) + (sr ? m.Of(LicenseGap) + m.Width("8.8", LicenseSize) : 0);
+            float ir = m.Of(RatingGap) + (f.EndsWith("full") ? m.Width("8888") : Math.Max(m.Width("8.8k"), m.Width("888")));
+            return (lic, ir, snap.IsRace ? m.Of(RatingGap) + m.Of(Arrow) + m.Of(ArrowGap) + m.Width("888", NumberSize) : 0);
+        }
+
         static float LetterWidth(Metrics m) { return m.S.LicenseBlock ? m.Of(License) : m.Width("D", LicenseSize); }
 
         // ---------------------------------------------------------------- cells
@@ -121,7 +149,7 @@ namespace vibeRacingOverlays.App.Panels
 
             switch (col.Key)
             {
-                case "classbar": p.ClassMark(x, y + Metrics.Round(h * 0.16f), w, Metrics.Round(h * 0.68f), Rank(c), Fade(Argb.FromRgb(c.ClassColor))); break;
+                case "classbar": DrawClass(p, col, c, x, y, w, h, Fade(Argb.FromRgb(c.ClassColor)), Fade); break;
                 case "pos":
                     if (c.ClassPos <= 0) break;
                     if (s.PositionBlock)
@@ -140,6 +168,7 @@ namespace vibeRacingOverlays.App.Panels
                 case "brand": p.Text(x, y, w, h, c.Brand, label, Align.Left, s.SmallSize, false); break;
                 case "lic": DrawLicense(p, col, c, x, y, w, h, value, label, heavy, Fade); break;
                 case "ir": Number(Fmt.Rating(c.IRating, col.Format), second); break;
+                case "rating": DrawRating(p, col, c, x, y, w, h, value, label, second, heavy, me, pits, Fade); break;
                 case "gap":
                     if (IsLeader(c)) p.Text(x, y, w, h, "Gap", quiet, col.Align, LeaderSize, false);
                     else if (snap.IsRace && c.LapsDown > 0) Number("+" + c.LapsDown + "L", value, s.KeySize);
@@ -172,7 +201,7 @@ namespace vibeRacingOverlays.App.Panels
                 case "tire":
                     // iRacing reports a compound index per car; the names ("Hard", "Wet") only come for the player's car,
                     // so other car types in a multiclass field may show a best guess
-                    if (c.TireCompound < 0 || !c.InWorld || col.Format != "always" && !compoundsDiffer) break;
+                    if (c.TireCompound < 0 || !c.InWorld || col.Format != "always" && col.Format != "hide" && !compoundsDiffer) break;
                     string name;
                     if (!snap.TireNames.TryGetValue(c.TireCompound, out name) || string.IsNullOrEmpty(name)) name = c.TireCompound == 0 ? "Dry" : "Wet";
                     float d = Math.Min(Math.Min(w, m.Of(1.3f)), h - 3), dx = x + Metrics.Round((w - d) / 2);
@@ -191,13 +220,42 @@ namespace vibeRacingOverlays.App.Panels
         /// <summary>Place of the car's class in the field: 1 = the fastest class.</summary>
         int Rank(CarInfo c) { return snap.Classes.FindIndex(k => k.ClassId == c.ClassId) + 1; }
 
+        /// <summary>
+        /// The class, always its colour and the same shape as in the class headers (ClassMark: 1 piece = the fastest class):
+        /// a narrow bar, a mark wide enough to read the shape at a glance, or with the name of the class.
+        /// </summary>
+        void DrawClass(Pen p, Column col, CarInfo c, float x, float y, float w, float h, uint color, Func<uint, uint> fade)
+        {
+            var m = p.M;
+            int rank = Rank(c);
+            float mark = Metrics.Round(h * 0.68f);
+            if (col.Format == "symbol")
+            {
+                float s = Math.Min(mark, m.Of(SymbolHeight));   // a symbol keeps its shape in a high row
+                p.ClassMark(x, y + Metrics.Round((h - s) / 2), w, s, rank, color);
+            }
+            else if (col.Format == "name" && p.S.ClassChip)
+            {
+                float pad = m.Of(ClassGap);
+                p.Block(x, y, w, h, color);
+                p.Text(x + pad, y, w - 2 * pad, h, c.ClassName, fade(Argb.ContrastText(Argb.FromRgb(c.ClassColor))), Align.Center, p.S.SmallSize, true, TextFit.Ellipsis);
+            }
+            else
+            {
+                p.ClassMark(x, y + Metrics.Round(h * 0.16f), Bar(m), mark, rank, color);
+                if (col.Format != "name") return;
+                float text = x + Bar(m) + m.Of(ClassGap);
+                p.Text(text, y, x + w - text, h, c.ClassName, color, Align.Left, p.S.SmallSize, true, TextFit.Ellipsis);
+            }
+        }
+
         /// <summary>A gain or loss: an arrow, the number and the colour say the same.</summary>
-        static void Change(Pen p, float x, float y, float w, float h, int v, string none, bool me)
+        static void Change(Pen p, float x, float y, float w, float h, int v, string none, bool me, bool dim = false)
         {
             var m = p.M;
             float s = m.Of(Arrow), text = x + s + m.Of(ArrowGap);
             if (v == 0) { p.Text(text, y, x + w - text, h, none, p.S.QuietOf(me), Align.Left, NumberSize, false); return; }
-            uint color = v > 0 ? p.S.GoodOf(me) : p.S.BadOf(me);
+            uint color = dim ? p.S.QuietOf(me) : v > 0 ? p.S.GoodOf(me) : p.S.BadOf(me);
             p.List.Icon(x, y + Metrics.Round((h - s) / 2), s, v > 0 ? Icons.Up : Icons.Down, color);
             p.Text(text, y, x + w - text, h, Math.Abs(v).ToString(), color, Align.Left, NumberSize, !p.S.KeyOnly);
         }
@@ -223,6 +281,36 @@ namespace vibeRacingOverlays.App.Panels
             }
             else p.Text(x, y, lw, h, c.LicLetter.ToString(), value, Align.Left, LicenseSize, heavy);
             if (rating.Length > 0) p.Text(x + lw + m.Of(LicenseGap), y, w - lw - m.Of(LicenseGap), h, rating, label, Align.Left, LicenseSize, heavy);
+        }
+
+        /// <summary>License, iRating and the estimated gain as one label. Klasse: one block that starts in the license colour.</summary>
+        void DrawRating(Pen p, Column col, CarInfo c, float x, float y, float w, float h, uint value, uint label, uint second, bool heavy, bool me, bool pits, Func<uint, uint> fade)
+        {
+            bool sr = col.Format.StartsWith("L1");
+            string ir = Fmt.Rating(c.IRating, col.Format.EndsWith("full") ? "full" : "k1");
+            if (c.LicLetter == ' ' && ir.Length == 0) return;
+            var m = p.M;
+            var part = Rating(m, col.Format);
+            if (p.S.LicenseBlock)
+            {
+                p.Block(x, y, w, h, me ? 0x40000000u : 0x1AFFFFFFu);   // dark on your own row: green and red read badly on a light blue
+                if (c.LicLetter != ' ')
+                {
+                    uint color = Fmt.LicenseColor(c.LicLetter);
+                    p.Block(x, y, part.License, h, fade(color));
+                    p.Text(x, y, part.License, h, Fmt.License(c.LicLetter, c.LicSR, sr ? "L1" : "L"), fade(Argb.ContrastText(color)), Align.Center, LicenseSize);
+                }
+            }
+            else if (c.LicLetter != ' ')
+            {
+                float lw = m.Width("D", LicenseSize), from = lw + m.Of(LicenseGap);
+                p.Text(x, y, lw, h, c.LicLetter.ToString(), value, Align.Left, LicenseSize, heavy);
+                if (sr) p.Text(x + from, y, part.License - from, h, Fmt.License(c.LicLetter, c.LicSR, "SR1"), label, Align.Left, LicenseSize, heavy);
+            }
+            float at = x + part.License + m.Of(RatingGap);
+            p.Text(at, y, part.IRating - m.Of(RatingGap), h, ir, second, Align.Right, 1, heavy);
+            at = x + part.License + part.IRating + m.Of(RatingGap);
+            if (part.Gain > 0 && c.IRatingDelta.HasValue) Change(p, at, y, part.Gain - m.Of(RatingGap), h, (int)Math.Round(c.IRatingDelta.Value), "0", me, pits);
         }
 
         /// <summary>

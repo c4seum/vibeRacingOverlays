@@ -169,8 +169,8 @@ namespace vibeRacingOverlays.App.UI
         {
             if (ws == null || !IsVisible) return;
             var src = (PreviewSource)Math.Max(0, sourceBox.SelectedIndex);
-            // widgets with session profiles: the demo session follows the P&Q / Race switch of the settings
-            bool practice = ws is ISessionProfiles && SettingsPanel.Kind == SessionKind.PracticeQualify;
+            // widgets with something set per session type: the demo session follows the P&Q / Race switch of the settings
+            bool practice = (ws is ISessionProfiles || ws is ISessionColumns) && SettingsPanel.Kind == SessionKind.PracticeQualify;
             var snap = data.Get(src, practice, ws != null && ws.DemoEvents);
 
             if (renderer == null) renderer = new WpfRenderer(settings.Font);
