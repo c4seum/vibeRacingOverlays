@@ -1,0 +1,20 @@
+{
+  "Format": "vibeRacingOverlays.preset",
+  "AppVersion": "1.6.0",
+  "Name": "Track rejoin",
+  "Widget": {
+    "type": "trackrejoin",
+    "WaitBelow": 5,
+    "LookBelow": 10,
+    "ShowGap": true,
+    "Title": "Track rejoin",
+    "BackgroundOpacity": 0.9,
+    "RefreshHz": 5,
+    "Show": "InCar",
+    "Font": "Lexend",
+    "TextWeight": "SemiBold",
+    "Style": "Klasse",
+    "SizeMode": "Fit",
+    "TextSize": 20
+  }
+}
