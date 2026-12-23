@@ -201,7 +201,11 @@ namespace vibeRacingOverlays.App.Overlay
         {
             base.OnSourceInitialized(e);
             hwnd = new WindowInteropHelper(this).Handle;
-            HwndSource.FromHwnd(hwnd).AddHook(WndProc);
+            var source = HwndSource.FromHwnd(hwnd);
+            source.AddHook(WndProc);
+            // drawn by the processor: a transparent window ends up in normal memory anyway, and the graphics card is what
+            // iRacing is short of. All widgets together: 4.9% less FPS drawn by the card, 1.1% this way (DEVELOPMENT.md)
+            source.CompositionTarget.RenderMode = RenderMode.SoftwareOnly;
             ApplyExStyle();
         }
 

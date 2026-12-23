@@ -37,7 +37,7 @@ namespace vibeRacingOverlays.App.UI
         static System.Drawing.Icon LoadIcon()
         {
             // the small size of the app icon (not the 32 px exe icon scaled down)
-            var res = System.Windows.Application.GetResourceStream(new Uri("pack://application:,,,/app.ico"));
+            var res = System.Windows.Application.GetResourceStream(new Uri(BuildInfo.Resources + "app.ico"));
             using (var s = res.Stream) return new System.Drawing.Icon(s, Forms.SystemInformation.SmallIconSize);
         }
 

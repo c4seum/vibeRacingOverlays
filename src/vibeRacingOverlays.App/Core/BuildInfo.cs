@@ -16,6 +16,9 @@ namespace vibeRacingOverlays.App.Core
         public const string SettingsFolderName = "vibeRacingOverlays";
 #endif
 
+        /// <summary>Where the fonts, themes and icon are; with the assembly name, so it also works inside another program.</summary>
+        public const string Resources = "pack://application:,,,/vibeRacingOverlays;component/";
+
         public static string Version
         {
             get

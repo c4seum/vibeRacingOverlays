@@ -44,6 +44,8 @@ Versions: the last digit is for fixes only, the middle digit for new features.
 - New **Default presets**: Klasse, Lexend. Your existing widgets stay as they are; "Reset" keeps a widget's style and goes back to the defaults of that style.
 - Klasse and Focus, *Own size*: a widget with more than one arrangement can now be made as narrow or as low as any of them allows (the Fuel calculator too).
 - The demo car now brakes, turns and accelerates like a driver, with 11 braking zones a lap.
+- **Less FPS loss**: the processor now draws the widgets, so the graphics card is left to iRacing. In a test with all widgets on, the loss went from about 5% to about 1%.
+- The widgets and their editor can also run inside another program, on that program's telemetry (for vibeRacingHub, in development). The app itself works as before and needs nothing else.
 
 ### Fixed
 - Fuel calculator: **Laps in race** (and so the refuel amount) was wrong at the start of a timed race: on the grid and the pace lap it showed less than 1 lap instead of the whole race, and during lap 3 it could be up to 4 laps short, because the slow first lap was taken as the pace.

@@ -12,7 +12,11 @@ using vibeRacingOverlays.Data.Engine;
 
 namespace vibeRacingOverlays.App
 {
-    public partial class MainWindow : Window
+    /// <summary>
+    /// The whole editor. A control instead of a window, so another program can show it on a page of its own; in this app
+    /// <see cref="MainWindow"/> is the window around it.
+    /// </summary>
+    public partial class Editor : UserControl, IDisposable
     {
         readonly AppSettings settings;
         readonly TelemetryService telemetry;
@@ -21,15 +25,17 @@ namespace vibeRacingOverlays.App
         readonly PreviewData previewData;
         readonly PreviewPanel preview;
         readonly PositionPanel position;
+        readonly bool sharedData;
         bool loading;
 
-        public MainWindow(AppSettings settings, TelemetryService telemetry, OverlayManager overlays)
+        /// <param name="sharedData">The telemetry belongs to the program around it, which also chooses the source.</param>
+        public Editor(AppSettings settings, TelemetryService telemetry, OverlayManager overlays, bool sharedData = false)
         {
             InitializeComponent();
             this.settings = settings;
             this.telemetry = telemetry;
             this.overlays = overlays;
-            Title = BuildInfo.AppName + " " + BuildInfo.Version;
+            this.sharedData = sharedData;
             AppTitle.Text = BuildInfo.AppName;
             if (BuildInfo.IsDev) AppTitle.Foreground = System.Windows.Media.Brushes.Orange;
 
@@ -40,6 +46,7 @@ namespace vibeRacingOverlays.App
             ThemeBox.ItemsSource = Enum.GetValues(typeof(AppTheme));
             ThemeBox.SelectedItem = settings.Theme;
             loading = false;
+            if (sharedData) SourceLabel.Visibility = SourceBox.Visibility = Visibility.Collapsed;
 
             ThemeBox.SelectionChanged += (s, e) =>
             {
@@ -103,7 +110,7 @@ namespace vibeRacingOverlays.App
 
             InitFooter();
             UpdateFooter();
-            HotkeysMenu.Click += (s, e) => { HotkeysWindow.Show(this, settings, overlays); UpdateFooter(); };
+            HotkeysMenu.Click += (s, e) => { HotkeysWindow.Show(Host, settings, overlays); UpdateFooter(); };
             // a hotkey or wheel button showed / hid a widget or changed the fuel target: the list and settings follow, once the
             // presses stop. Rebuilding the settings panel on every press (or repeat) held up the UI thread the widgets draw on
             var editedTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
@@ -136,14 +143,22 @@ namespace vibeRacingOverlays.App
                 overlays.ScheduleSave();
             };
             ApplyEditorLayout();
-            Closed += (s, e) => previewData.Dispose();
-
             ShowActiveLayout();
             InitUndo();
 
-            statusTimer =new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
-            statusTimer.Tick += (s, e) => { UpdateStatus(); RefreshFooter(); };
+            statusTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+            statusTimer.Tick += (s, e) => { if (IsVisible) { UpdateStatus(); RefreshFooter(); } };   // nothing to do in the tray
             statusTimer.Start();
+        }
+
+        /// <summary>The window it is in, for its dialogs.</summary>
+        Window Host { get { return Window.GetWindow(this); } }
+
+        public void Dispose()
+        {
+            statusTimer.Stop();
+            undoTimer.Stop();
+            previewData.Dispose();
         }
 
         UpdateInfo update;
@@ -246,21 +261,19 @@ namespace vibeRacingOverlays.App
             RefreshFooter();
         }
 
-        protected override void OnSourceInitialized(EventArgs e)
-        {
-            base.OnSourceInitialized(e);
-            ThemeManager.ApplyTitleBar(this);
-            overlays.RegisterHotkeys(new WindowInteropHelper(this).Handle);
-        }
-
         /// <summary>
         /// Stacked: preview on top, below it the settings with the position panel on their right.
         /// Side by side: settings left, splitter, preview right with the position panel below it.
         /// </summary>
-        // fixed widths of the settings and position blocks (their rows don't stretch); set in MainWindow.xaml too
+        // fixed widths of the settings and position blocks (their rows don't stretch); set in Editor.xaml too
         // area = block + padding on both sides + the vertical scroll bar
         const double SidebarWidth = 250, SettingsArea = 620 + 2 * 20 + 10, PositionArea = 480 + 2 * 20 + 10, SplitterWidth = 4;
-        const double WindowChrome = 16;   // resize borders of a normal window
+
+        /// <summary>The smallest size at which everything fits, and the width it likes to have. They follow the preview's place.</summary>
+        public double NeedWidth { get; private set; }
+        public double NeedHeight { get; private set; }
+        public double LikeWidth { get; private set; }
+        public event Action NeedsChanged;
 
         void ApplyEditorLayout()
         {
@@ -302,16 +315,10 @@ namespace vibeRacingOverlays.App
                 EditorSplitter.Visibility = Visibility.Collapsed;
             }
 
-            // the window can't get smaller than its content (limited to the screen, e.g. a laptop at 150% scaling)
-            var work = SystemParameters.WorkArea;
-            MinWidth = Math.Min(SidebarWidth + SettingsArea + PositionArea + (side ? SplitterWidth : 0) + WindowChrome, work.Width);
-            MinHeight = Math.Min(side ? 640 : 760, work.Height);
-            double target = Math.Min(Math.Max(MinWidth, side ? 1600 : 1480), work.Width - 40);
-            if (WindowState == WindowState.Normal && Width < target)
-            {
-                Width = target;
-                Left = Math.Max(work.Left, Math.Min(Left, work.Right - Width));
-            }
+            NeedWidth = SidebarWidth + SettingsArea + PositionArea + (side ? SplitterWidth : 0);
+            NeedHeight = side ? 640 : 760;
+            LikeWidth = side ? 1600 : 1480;
+            NeedsChanged?.Invoke();
             preview.SetSideBySide(side);
         }
 
@@ -460,7 +467,7 @@ namespace vibeRacingOverlays.App
             m.Items.Add(Item("Duplicate '" + l.Name + "'", DuplicateLayout, true, "A copy of the active layout with all its widgets"));
             m.Items.Add(Tip(Sub("Copy '" + l.Name + "' in the style", new[] { Panels.WidgetStyle.Klasse, Panels.WidgetStyle.Focus }.Select(st => Item(st.ToString(), () => DuplicateLayout(st)))),
                 "A copy of the active layout with all its widgets in another style; this layout stays as it is"));
-            m.Items.Add(Item("Switch automatically..." + (settings.AutoLayout ? "  (on)" : ""), () => { LayoutRulesWindow.Show(this, settings, overlays); RefreshFooter(); }, true,
+            m.Items.Add(Item("Switch automatically..." + (settings.AutoLayout ? "  (on)" : ""), () => { LayoutRulesWindow.Show(Host, settings, overlays); RefreshFooter(); }, true,
                 "Rules that choose the layout by session type, number of screens and in / out of the car"));
             m.Items.Add(Item("Delete '" + l.Name + "'", DeleteLayout, settings.Layouts.Count > 1, settings.Layouts.Count > 1 ? null : "The last layout can't be deleted"));
             m.Items.Add(new Separator());
@@ -493,19 +500,19 @@ namespace vibeRacingOverlays.App
             var presets = WidgetPresets.OfType(settings, ws);
             m.Items.Add(new MenuItem { Header = ws.Title + "  (" + ws.TypeName + ")", IsEnabled = false });
             m.Items.Add(new Separator());
-            m.Items.Add(Sub("Load preset", presets.Select(p => Item(p.Name + (p.IsDefault ? "  (built-in)" : ""), () => { if (WidgetPresets.Load(this, ws, p)) WidgetPresetsChanged(ws); }))));
-            m.Items.Add(Item("Save as preset...", () => { if (WidgetPresets.SaveAs(this, settings, ws)) WidgetPresetsChanged(ws); }));
-            m.Items.Add(Sub("Save to preset", presets.Where(p => !p.IsDefault).Select(p => Item(p.Name, () => { if (WidgetPresets.SaveTo(this, settings, ws, p)) WidgetPresetsChanged(ws); }))));
+            m.Items.Add(Sub("Load preset", presets.Select(p => Item(p.Name + (p.IsDefault ? "  (built-in)" : ""), () => { if (WidgetPresets.Load(Host, ws, p)) WidgetPresetsChanged(ws); }))));
+            m.Items.Add(Item("Save as preset...", () => { if (WidgetPresets.SaveAs(Host, settings, ws)) WidgetPresetsChanged(ws); }));
+            m.Items.Add(Sub("Save to preset", presets.Where(p => !p.IsDefault).Select(p => Item(p.Name, () => { if (WidgetPresets.SaveTo(Host, settings, ws, p)) WidgetPresetsChanged(ws); }))));
             m.Items.Add(Sub("Manage presets", presets.Where(p => !p.IsDefault).Select(p =>
             {
                 var pm = new MenuItem { Header = p.Name };
-                pm.Items.Add(Item("Rename...", () => { if (WidgetPresets.Rename(this, settings, p)) WidgetPresetsChanged(ws); }));
-                pm.Items.Add(Item("Delete", () => { if (WidgetPresets.Delete(this, settings, p)) WidgetPresetsChanged(ws); }));
+                pm.Items.Add(Item("Rename...", () => { if (WidgetPresets.Rename(Host, settings, p)) WidgetPresetsChanged(ws); }));
+                pm.Items.Add(Item("Delete", () => { if (WidgetPresets.Delete(Host, settings, p)) WidgetPresetsChanged(ws); }));
                 return pm;
             })));
             m.Items.Add(new Separator());
-            m.Items.Add(Item("Export preset...", () => WidgetPresets.Export(this, ws), true, "Save this widget's settings as a preset file (to share)"));
-            m.Items.Add(Item("Import preset...", () => { if (WidgetPresets.Import(this, settings, ws) != null) WidgetPresetsChanged(ws); }, true, "Add a preset file (and load it into this widget)"));
+            m.Items.Add(Item("Export preset...", () => WidgetPresets.Export(Host, ws), true, "Save this widget's settings as a preset file (to share)"));
+            m.Items.Add(Item("Import preset...", () => { if (WidgetPresets.Import(Host, settings, ws) != null) WidgetPresetsChanged(ws); }, true, "Add a preset file (and load it into this widget)"));
             Explain(m, new Dictionary<string, string>
             {
                 { "Load preset", "Replace the settings of this widget with a preset (its name and position stay)" },
@@ -576,7 +583,7 @@ namespace vibeRacingOverlays.App
         /// <summary>A new layout: empty, or a copy of a layout preset. It becomes the active layout.</summary>
         void NewLayout(LayoutPreset from)
         {
-            string name = InputDialog.Ask(this, "New layout", from == null ? "Name of the new, empty layout:" : "Name of the new layout made from preset '" + from.Name + "':",
+            string name = InputDialog.Ask(Host, "New layout", from == null ? "Name of the new, empty layout:" : "Name of the new layout made from preset '" + from.Name + "':",
                 UniqueLayoutName(from != null ? from.Name : "Layout " + (settings.Layouts.Count + 1)));
             if (name == null) return;
             var l = new LayoutConfig { Name = UniqueLayoutName(name.Trim()) };
@@ -590,7 +597,7 @@ namespace vibeRacingOverlays.App
         void RenameLayout()
         {
             var l = settings.ActiveLayout;
-            string name = InputDialog.Ask(this, "Rename layout", "New name for layout '" + l.Name + "':", l.Name);
+            string name = InputDialog.Ask(Host, "Rename layout", "New name for layout '" + l.Name + "':", l.Name);
             if (name == null || name == l.Name) return;
             l.Name = settings.Layouts.Any(x => x != l && string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase)) ? UniqueLayoutName(name) : name;
             overlays.ScheduleSave();
@@ -601,7 +608,7 @@ namespace vibeRacingOverlays.App
         {
             var l = settings.ActiveLayout;
             if (settings.Layouts.Count < 2) return;
-            if (MessageBox.Show(this, "Delete layout '" + l.Name + "' and its " + l.Widgets.Count + " widgets?\n(Your layout presets stay.)", "vibeRacingOverlays", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
+            if (MessageBox.Show(Host, "Delete layout '" + l.Name + "' and its " + l.Widgets.Count + " widgets?\n(Your layout presets stay.)", "vibeRacingOverlays", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
             int i = settings.Layouts.IndexOf(l);
             var next = settings.Layouts[i == 0 ? 1 : i - 1];
             overlays.SwitchLayout(next.Id);
@@ -617,7 +624,7 @@ namespace vibeRacingOverlays.App
         void SaveLayoutAsPreset()
         {
             var l = settings.ActiveLayout;
-            string name = InputDialog.Ask(this, "Save layout as preset", "Store layout '" + l.Name + "' (all widgets, positions and settings) as a new preset:", settings.UniqueLayoutPresetName(l.Name, null));
+            string name = InputDialog.Ask(Host, "Save layout as preset", "Store layout '" + l.Name + "' (all widgets, positions and settings) as a new preset:", settings.UniqueLayoutPresetName(l.Name, null));
             if (name == null) return;
             var p = new LayoutPreset { Name = settings.UniqueLayoutPresetName(name.Trim(), null), Widgets = AppSettings.PresetWidgets(l) };
             settings.LayoutPresets.Add(p);
@@ -629,7 +636,7 @@ namespace vibeRacingOverlays.App
         {
             var l = settings.ActiveLayout;
             if (p == null || p.IsBuiltIn) return;
-            if (MessageBox.Show(this, "Overwrite preset '" + p.Name + "' with layout '" + l.Name + "'?", "vibeRacingOverlays", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
+            if (MessageBox.Show(Host, "Overwrite preset '" + p.Name + "' with layout '" + l.Name + "'?", "vibeRacingOverlays", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
             p.Widgets = AppSettings.PresetWidgets(l);
             l.PresetId = p.Id;
             overlays.SaveNow();
@@ -638,7 +645,7 @@ namespace vibeRacingOverlays.App
         void RenameLayoutPreset(LayoutPreset p)
         {
             if (p == null || p.IsBuiltIn) return;
-            string name = InputDialog.Ask(this, "Rename layout preset", "New name for preset '" + p.Name + "':", p.Name);
+            string name = InputDialog.Ask(Host, "Rename layout preset", "New name for preset '" + p.Name + "':", p.Name);
             if (name == null || name.Trim() == p.Name) return;
             p.Name = settings.UniqueLayoutPresetName(name.Trim(), p);
             overlays.ScheduleSave();
@@ -647,7 +654,7 @@ namespace vibeRacingOverlays.App
         void DeleteLayoutPreset(LayoutPreset p)
         {
             if (p == null || p.IsBuiltIn) return;
-            if (MessageBox.Show(this, "Delete layout preset '" + p.Name + "'? Your layouts stay as they are.", "vibeRacingOverlays", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
+            if (MessageBox.Show(Host, "Delete layout preset '" + p.Name + "'? Your layouts stay as they are.", "vibeRacingOverlays", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
             settings.LayoutPresets.Remove(p);
             foreach (var l in settings.Layouts) if (l.PresetId == p.Id) l.PresetId = null;
             overlays.ScheduleSave();
@@ -661,13 +668,13 @@ namespace vibeRacingOverlays.App
         string AskSavePath(string title, string filter, string fileName)
         {
             var dlg = new Microsoft.Win32.SaveFileDialog { Title = title, Filter = filter, FileName = fileName, InitialDirectory = ExportFolder, AddExtension = true };
-            return dlg.ShowDialog(this) == true ? dlg.FileName : null;
+            return dlg.ShowDialog(Host) == true ? dlg.FileName : null;
         }
 
         string AskOpenPath(string title, string filter)
         {
             var dlg = new Microsoft.Win32.OpenFileDialog { Title = title, Filter = filter, InitialDirectory = ExportFolder };
-            return dlg.ShowDialog(this) == true ? dlg.FileName : null;
+            return dlg.ShowDialog(Host) == true ? dlg.FileName : null;
         }
 
         void ExportLayout()
@@ -676,7 +683,7 @@ namespace vibeRacingOverlays.App
             string path = AskSavePath("Export layout", Core.Exchange.LayoutFilter, Core.Exchange.SafeName(l.Name) + ".vrolayout.json");
             if (path == null) return;
             try { Core.Exchange.ExportLayout(l, path); }
-            catch (Exception ex) { MessageBox.Show(this, "The layout could not be exported:\n" + ex.Message, "vibeRacingOverlays", MessageBoxButton.OK, MessageBoxImage.Warning); }
+            catch (Exception ex) { MessageBox.Show(Host, "The layout could not be exported:\n" + ex.Message, "vibeRacingOverlays", MessageBoxButton.OK, MessageBoxImage.Warning); }
         }
 
         void ImportLayout()
@@ -732,7 +739,7 @@ namespace vibeRacingOverlays.App
             ShowSelected();
             overlays.SaveNow();
             if (report.Count > 0)
-                MessageBox.Show(this, "Imported:\n- " + string.Join("\n- ", report), "vibeRacingOverlays", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(Host, "Imported:\n- " + string.Join("\n- ", report), "vibeRacingOverlays", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         static void SetListName(TextBlock tb, WidgetSettings w)
         {
@@ -809,7 +816,7 @@ namespace vibeRacingOverlays.App
         {
             var ws = Selected;
             if (ws == null) return;
-            if (MessageBox.Show(this, "Remove widget '" + ws.Title + "'?", "vibeRacingOverlays", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
+            if (MessageBox.Show(Host, "Remove widget '" + ws.Title + "'?", "vibeRacingOverlays", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
             settings.Widgets.Remove(ws);
             overlays.Sync();
             overlays.ScheduleSave();

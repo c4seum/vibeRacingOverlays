@@ -67,6 +67,7 @@ The installer is per-user, needs no admin rights and runs as-is on Windows 10/11
 - A background thread reads telemetry at 60 Hz. It publishes an immutable `RaceSnapshot` 20 times per second.
 - Each widget draws into a `DisplayList`, a plain list of rectangles and texts.
 - The overlay window only redraws when that list differs from the previous frame, and at most at the widget's own refresh rate (default 10 Hz, 4 Hz for fuel).
+- The processor draws the widgets, not the graphics card (`RenderMode.SoftwareOnly` in `OverlayWindow`). WPF copies a transparent window back to normal memory after every redraw anyway, and iRacing is usually held back by the graphics card. Measured on 23 December 2026 while driving online (103.7 FPS, 7680x1440, all widgets with default settings, 9 turns each): 4.9% (±0.8) less FPS drawn by the card, 1.1% (±0.8) drawn by the processor, with about the same processor time (13.5% and 15% of one core). Windows that stand still cost next to nothing, so the number of widgets isn't what counts, but how often they change.
 - The windows are click-through, don't take focus and have no taskbar entry.
 
 ## Structure
@@ -91,14 +92,26 @@ src/vibeRacingOverlays.App       WPF
   Rendering/              DisplayList, WpfRenderer, preview renderer, formatting
   Overlay/                OverlayWindow (transparent/topmost/click-through), OverlayManager (hotkeys, layouts, saving),
                           Placement (anchor + screen + offsets <-> pixel position, snapping via WM_MOVING; all in screen pixels)
-  App.xaml                all control styles (buttons, switch, segments, text box, combo, slider, scroll bars, cards)
+  App.xaml(.cs)           the program: command line, main window, tray icon, update notice
+  OverlayModule.cs        the widgets with their settings, hotkeys and preset library, without a window or tray icon
+  Editor.xaml(.cs)        the whole editor as a control; Editor.Undo.cs; MainWindow.cs is only the window around it
   Themes/                 Dark.xaml ("Graphite") and Light.xaml ("Soft light"): only colors, same keys in both
-  UI/                     Ui.cs (shared building blocks: card, header, row, switch, segmented, icon button;
+  UI/                     Styles.xaml (all control styles: buttons, switch, segments, text box, combo, slider, scroll bars, cards),
+                          Ui.cs (shared building blocks: card, header, row, switch, segmented, icon button;
                           every card row is Ui.RowHeight high: use Ui.Row / Ui.ListRow, never loose Grids),
                           settings panel generated from [Setting] attributes (reset buttons, presets), preview, themes,
                           PositionPanel (main window: anchor/screen/offsets and lock of the selected widget, snapping)
 src/vibeRacingOverlays.Setup     per-user installer (.NET Framework 4.8), app embedded as a resource
 ```
+
+## Running the widgets inside another program
+
+The app is also a library: another WPF program can reference vibeRacingOverlays.App, open an `OverlayModule` and show `CreateEditor()` on a page. The app itself does exactly the same, so there is one way to run the widgets and the app never needs that other program.
+
+- **Telemetry**: give `OverlayModule.Open` a running `TelemetryService` and the widgets use that one; the program around it then chooses the source, and the editor hides its Data box. Without one the module makes its own.
+- **One at a time**: two programs with the same settings folder would overwrite each other's settings. `Open` returns null when the widgets already run and asks the running one to show itself. `AskToStop` asks it to stop (event `Local\vibeRacingOverlays-<hash of the folder>-exit`), `Running` says when it is gone.
+- **Resources**: the host puts `Themes/Dark.xaml` first (ThemeManager swaps index 0) and then `UI/Styles.xaml` in its application resources, both from `BuildInfo.Resources`. In this app, always name fonts, themes and icons through that address: a plain `pack://application:,,,/` looks in the program that hosts the widgets.
+- Dialogs of the editor belong to `Host` (the window the editor is in), never to a fixed window.
 
 ## Adding a widget
 

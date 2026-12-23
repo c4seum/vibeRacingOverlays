@@ -19,7 +19,7 @@ namespace vibeRacingOverlays.App
     /// Not tracked (they are where you are, not what you changed): the active layout, show/hide all widgets, the editor
     /// layout, and the app's own bookkeeping.
     /// </summary>
-    public partial class MainWindow
+    public partial class Editor
     {
         const int MaxUndoSteps = 50;
         static readonly TimeSpan UndoSettle = TimeSpan.FromMilliseconds(700);
@@ -176,8 +176,11 @@ namespace vibeRacingOverlays.App
             loading = true;
             if (settings.Theme != oldTheme) ThemeManager.Apply(settings.Theme);
             ThemeBox.SelectedItem = settings.Theme;
-            telemetry.Mode = settings.Source;
-            telemetry.LivePositions = settings.LivePositions;
+            if (!sharedData)
+            {
+                telemetry.Mode = settings.Source;
+                telemetry.LivePositions = settings.LivePositions;
+            }
             SourceBox.SelectedItem = settings.Source;
             loading = false;
             if (settings.Font != oldFont) overlays.SetFont(settings.Font);
