@@ -33,6 +33,8 @@ Command-line options for design and debugging:
 
 `Core/UpdateCheck.cs` asks `https://api.github.com/repos/c4seum/vibeRacingOverlays/releases/latest` (no account, no data sent) at start and every 12 hours, and compares its `tag_name` with the running version. **GitHub only answers this for a public repository**: while the repository is private the check silently finds nothing. To use it with a private source repository, publish the releases in a separate public repository and change `UpdateCheck.Repository`.
 
+vibeRacingDashboards and vibeRacingHub use the same check for their own releases: `UpdateCheck.FindAsync(repository, version)`, with the timing in `Core/UpdateWatch.cs` (also at start and every 12 hours, but not during a race). Their tests cover both files.
+
 ## Commits and the changelog
 
 - One commit per finished change (a feature or a fix), with a message that says what changed and why, so any change can be reverted on its own with `git revert <hash>`.

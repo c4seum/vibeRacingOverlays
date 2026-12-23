@@ -15,12 +15,12 @@ namespace vibeRacingOverlays.App.Core
     /// Asks GitHub for the latest release and compares it with this version. Only reads public information
     /// (no account, nothing about the user is sent besides the request itself). Every failure (offline,
     /// GitHub down, repository not public) is silent: the check simply finds nothing.
+    /// vibeRacingDashboards and vibeRacingHub use it for their own releases, see <see cref="UpdateWatch"/>.
     /// </summary>
     public static class UpdateCheck
     {
         // GitHub only answers for a public repository; while the repository is private the check finds nothing
         public const string Repository = "c4seum/vibeRacingOverlays";
-        const string LatestRelease = "https://api.github.com/repos/" + Repository + "/releases/latest";
 
         /// <summary>
         /// Test feed (--update-feed): a URL or a local JSON file in GitHub's format ({"tag_name": "v1.4.0", "html_url": "..."}).
@@ -30,11 +30,17 @@ namespace vibeRacingOverlays.App.Core
 
         public static bool Enabled(AppSettings s) { return FeedOverride != null || (s.CheckForUpdates && !BuildInfo.IsDev); }
 
-        public static async Task<UpdateInfo> FindAsync()
+        /// <summary>A newer release of the overlays, or null.</summary>
+        public static Task<UpdateInfo> FindAsync() { return FindAsync(Repository, BuildInfo.Version); }
+
+        /// <summary>A release of another program of the family that is newer than the given version, or null.</summary>
+        /// <param name="repository">Like c4seum/vibeRacingOverlays.</param>
+        /// <param name="version">The version that runs now, like 2026.52.1.</param>
+        public static async Task<UpdateInfo> FindAsync(string repository, string version)
         {
             try
             {
-                string feed = FeedOverride ?? LatestRelease;
+                string feed = FeedOverride ?? "https://api.github.com/repos/" + repository + "/releases/latest";
                 string json;
                 if (File.Exists(feed)) json = await File.ReadAllTextAsync(feed);
                 else
@@ -42,7 +48,7 @@ namespace vibeRacingOverlays.App.Core
                     using (var http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) })
                     {
                         // GitHub's API refuses requests without a User-Agent
-                        http.DefaultRequestHeaders.UserAgent.ParseAdd("vibeRacingOverlays/" + BuildInfo.Version);
+                        http.DefaultRequestHeaders.UserAgent.ParseAdd(repository.Substring(repository.IndexOf('/') + 1) + "/" + version);
                         http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
                         var resp = await http.GetAsync(feed);
                         if (!resp.IsSuccessStatusCode) return null;
@@ -57,8 +63,8 @@ namespace vibeRacingOverlays.App.Core
                     string tag = root.TryGetProperty("tag_name", out var t) ? t.GetString() : null;
                     string url = root.TryGetProperty("html_url", out var u) ? u.GetString() : null;
                     var latest = Parse(tag);
-                    if (latest == null || latest <= Parse(BuildInfo.Version)) return null;
-                    return new UpdateInfo { Version = latest.ToString(3), Url = IsWebLink(url) ? url : "https://github.com/" + Repository + "/releases/latest" };
+                    if (latest == null || latest <= Parse(version)) return null;
+                    return new UpdateInfo { Version = latest.ToString(3), Url = IsWebLink(url) ? url : "https://github.com/" + repository + "/releases/latest" };
                 }
             }
             catch (Exception)

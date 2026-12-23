@@ -6,6 +6,9 @@ Versions are `year.week.version`: 2026.52.1 is the first release of week 52 of 2
 
 ## [Unreleased]
 
+### Changed
+- The check for new versions can now also be used by vibeRacingDashboards and vibeRacingHub, each for its own releases. In this app it works as before.
+
 ## [2026.52.1] - 2026-12-23
 
 ### Added
