@@ -1,90 +1,64 @@
-# Builds app.ico (16/20/24/32/40/48/64/128/256 px, PNG-compressed) from the logo in assets\logo.png.
-# Usage: .\tools\make-icon.ps1   -> writes src\vibeRacingOverlays.App\app.ico
-Add-Type -AssemblyName System.Drawing
-$root = Join-Path $PSScriptRoot '..'
-$logoPath = Join-Path $root 'assets\logo.png'
+# Draws the logo (assets\logo.svg, and logo-small.svg with bolder shapes for the small icon sizes).
+# Usage: .\tools\make-icon.ps1   -> writes assets\logo.png and src\vibeRacingOverlays.App\app.ico (16 to 256 px)
+# Only reads <path fill="#..." d="..."> on a square of 256, which is all these two files use.
+Add-Type -AssemblyName PresentationCore, WindowsBase
+$root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $out = Join-Path $root 'src\vibeRacingOverlays.App\app.ico'
 $sizes = 16, 20, 24, 32, 40, 48, 64, 128, 256
 
-$logo = [System.Drawing.Bitmap]::FromFile((Resolve-Path $logoPath))
-
-# crop to the visible part (alpha > 0) so the logo fills the icon
-$minX = $logo.Width; $minY = $logo.Height; $maxX = -1; $maxY = -1
-$data = $logo.LockBits((New-Object System.Drawing.Rectangle 0, 0, $logo.Width, $logo.Height),
-    [System.Drawing.Imaging.ImageLockMode]::ReadOnly, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
-$bytes = New-Object byte[] ($data.Stride * $logo.Height)
-[System.Runtime.InteropServices.Marshal]::Copy($data.Scan0, $bytes, 0, $bytes.Length)
-$logo.UnlockBits($data)
-for ($y = 0; $y -lt $logo.Height; $y++) {
-    $row = $y * $data.Stride
-    for ($x = 0; $x -lt $logo.Width; $x++) {
-        if ($bytes[$row + $x * 4 + 3] -gt 8) {
-            if ($x -lt $minX) { $minX = $x }; if ($x -gt $maxX) { $maxX = $x }
-            if ($y -lt $minY) { $minY = $y }; if ($y -gt $maxY) { $maxY = $y }
-        }
+function Draw($svg, $dc, [int]$s) {
+    $dc.PushTransform((New-Object Windows.Media.ScaleTransform ($s / 256), ($s / 256)))
+    foreach ($p in $svg.svg.path) {
+        $brush = New-Object Windows.Media.SolidColorBrush ([Windows.Media.ColorConverter]::ConvertFromString($p.fill))
+        $dc.DrawGeometry($brush, $null, [Windows.Media.Geometry]::Parse('F1 ' + $p.d))
     }
-}
-$cw = $maxX - $minX + 1; $ch = $maxY - $minY + 1
-$side = [Math]::Max($cw, $ch)
-
-function Render([int]$s) {
-    $bmp = New-Object System.Drawing.Bitmap $s, $s, ([System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
-    $g = [System.Drawing.Graphics]::FromImage($bmp)
-    $g.Clear([System.Drawing.Color]::Transparent)
-    $g.InterpolationMode = 'HighQualityBicubic'; $g.SmoothingMode = 'HighQuality'; $g.PixelOffsetMode = 'HighQuality'; $g.CompositingQuality = 'HighQuality'
-    # small margin; a bit less on tiny sizes so the logo stays readable
-    $margin = if ($s -le 24) { 0.02 } else { 0.05 }
-    $inner = $s * (1 - 2 * $margin)
-    $scale = $inner / $side
-    $w = $cw * $scale; $h = $ch * $scale
-    $dest = New-Object System.Drawing.RectangleF (($s - $w) / 2), (($s - $h) / 2), $w, $h
-    $srcRect = New-Object System.Drawing.RectangleF $minX, $minY, $cw, $ch
-    $attr = New-Object System.Drawing.Imaging.ImageAttributes
-    $attr.SetWrapMode([System.Drawing.Drawing2D.WrapMode]::TileFlipXY)   # no dark fringe at the edges
-    $destPts = [System.Drawing.PointF[]]@((New-Object System.Drawing.PointF $dest.X, $dest.Y), (New-Object System.Drawing.PointF ($dest.X + $w), $dest.Y), (New-Object System.Drawing.PointF $dest.X, ($dest.Y + $h)))
-    $g.DrawImage($logo, $destPts, $srcRect, [System.Drawing.GraphicsUnit]::Pixel, $attr)
-    $g.Dispose()
-    return $bmp
+    $dc.Pop()
 }
 
-$images = foreach ($s in $sizes) {
-    $bmp = Render $s
-    $ms = New-Object System.IO.MemoryStream
-    $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
-    $bmp.Dispose()
-    , $ms.ToArray()
+function Get-Png([int]$w, [int]$h, [scriptblock]$paint) {
+    $v = New-Object Windows.Media.DrawingVisual
+    $dc = $v.RenderOpen(); & $paint $dc; $dc.Close()
+    $bmp = New-Object Windows.Media.Imaging.RenderTargetBitmap $w, $h, 96, 96, ([Windows.Media.PixelFormats]::Pbgra32)
+    $bmp.Render($v)
+    $enc = New-Object Windows.Media.Imaging.PngBitmapEncoder
+    $enc.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($bmp))
+    $ms = New-Object IO.MemoryStream
+    $enc.Save($ms)
+    return , $ms.ToArray()
 }
+
+$logo = [xml](Get-Content -Raw (Join-Path $root 'assets\logo.svg'))
+$small = [xml](Get-Content -Raw (Join-Path $root 'assets\logo-small.svg'))
+function Pick([int]$s) { if ($s -le 32) { $small } else { $logo } }
+
+[IO.File]::WriteAllBytes((Join-Path $root 'assets\logo.png'), (Get-Png 1024 1024 { param($dc) Draw $logo $dc 1024 }))
+$images = foreach ($s in $sizes) { , (Get-Png $s $s { param($dc) Draw (Pick $s) $dc $s }) }
 
 # ICO container: header + directory + PNG images
-$fs = [System.IO.File]::Create($out)
-$bw = New-Object System.IO.BinaryWriter $fs
+$bw = New-Object IO.BinaryWriter ([IO.File]::Create($out))
 $bw.Write([UInt16]0); $bw.Write([UInt16]1); $bw.Write([UInt16]$sizes.Count)
 $offset = 6 + 16 * $sizes.Count
 for ($i = 0; $i -lt $sizes.Count; $i++) {
-    $s = $sizes[$i]; $len = $images[$i].Length
-    $bw.Write([byte]($(if ($s -ge 256) { 0 } else { $s }))); $bw.Write([byte]($(if ($s -ge 256) { 0 } else { $s })))
-    $bw.Write([byte]0); $bw.Write([byte]0); $bw.Write([UInt16]1); $bw.Write([UInt16]32)
-    $bw.Write([UInt32]$len); $bw.Write([UInt32]$offset)
-    $offset += $len
+    $b = [byte]($sizes[$i] % 256)      # 256 is written as 0
+    $bw.Write($b); $bw.Write($b); $bw.Write([UInt16]0); $bw.Write([UInt16]1); $bw.Write([UInt16]32)
+    $bw.Write([UInt32]$images[$i].Length); $bw.Write([UInt32]$offset)
+    $offset += $images[$i].Length
 }
-foreach ($img in $images) { $bw.Write($img) }
+foreach ($img in $images) { $bw.Write([byte[]]$img) }
 $bw.Close()
-Write-Host "Wrote $out (logo area ${cw}x${ch} px)"
+Write-Host "Wrote $out and assets\logo.png"
 
 # preview for design checks: every size on a dark and a light background
-$prev = New-Object System.Drawing.Bitmap 640, 330
-$g = [System.Drawing.Graphics]::FromImage($prev)
-$g.FillRectangle((New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(32, 32, 32))), 0, 0, 640, 165)
-$g.FillRectangle((New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(243, 243, 243))), 0, 165, 640, 165)
-foreach ($band in 0, 165) {
-    $x = 10
-    foreach ($s in 16, 24, 32, 48, 64, 128) {
-        $bmp = Render $s
-        $g.DrawImage($bmp, $x, $band + (165 - $s) / 2)
-        $bmp.Dispose()
-        $x += $s + 16
+[IO.File]::WriteAllBytes((Join-Path $PSScriptRoot 'app-icon-preview.png'), (Get-Png 640 330 {
+    param($dc)
+    foreach ($band in @(0, '#202020'), @(165, '#F3F3F3')) {
+        $dc.DrawRectangle((New-Object Windows.Media.SolidColorBrush ([Windows.Media.ColorConverter]::ConvertFromString($band[1]))), $null, (New-Object Windows.Rect 0, $band[0], 640, 165))
+        $x = 10
+        foreach ($s in 16, 24, 32, 48, 64, 128) {
+            $dc.PushTransform((New-Object Windows.Media.TranslateTransform $x, ($band[0] + [Math]::Floor((165 - $s) / 2))))
+            Draw (Pick $s) $dc $s
+            $dc.Pop()
+            $x += $s + 16
+        }
     }
-}
-$g.Dispose()
-$prev.Save((Join-Path $PSScriptRoot 'app-icon-preview.png'), [System.Drawing.Imaging.ImageFormat]::Png)
-$logo.Dispose()
+}))

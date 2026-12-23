@@ -39,6 +39,7 @@ Versions: the last digit is for fixes only, the middle digit for new features.
 - **Layouts can switch by themselves** (*Layout > Switch automatically...*): rules choose the layout by session type (practice, qualifying, race), in or out of the car, and the number of screens. Off by default.
 
 ### Changed
+- **New logo and app icon**: a yellow V over a blue and red O. It stays readable at the size of the taskbar and the tray.
 - **Softer text in all widgets**, also your existing ones: letters are no longer forced to the pixel grid, which made them look sharp and uneven. Sizes and positions stay the same.
 - New **Default presets**: Klasse, Lexend. Your existing widgets stay as they are; "Reset" keeps a widget's style and goes back to the defaults of that style.
 - Klasse and Focus, *Own size*: a widget with more than one arrangement can now be made as narrow or as low as any of them allows (the Fuel calculator too).
