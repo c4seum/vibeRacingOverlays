@@ -67,6 +67,7 @@ The installer is per-user, needs no admin rights and runs as-is on Windows 10/11
 - A background thread reads telemetry at 60 Hz. It publishes an immutable `RaceSnapshot` 20 times per second.
 - Each widget draws into a `DisplayList`, a plain list of rectangles and texts.
 - The overlay window only redraws when that list differs from the previous frame, and at most at the widget's own refresh rate (default 10 Hz, 4 Hz for fuel).
+- The processor draws the widgets, not the graphics card (`RenderMode.SoftwareOnly` in `OverlayWindow`). WPF copies a transparent window back to normal memory after every redraw anyway, and iRacing is usually held back by the graphics card. Measured on 23 December 2026 while driving online (103.7 FPS, 7680x1440, all widgets with default settings, 9 turns each): 4.9% (±0.8) less FPS drawn by the card, 1.1% (±0.8) drawn by the processor, with about the same processor time (13.5% and 15% of one core). Windows that stand still cost next to nothing, so the number of widgets isn't what counts, but how often they change.
 - The windows are click-through, don't take focus and have no taskbar entry.
 
 ## Structure
