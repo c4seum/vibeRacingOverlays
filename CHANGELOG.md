@@ -6,6 +6,8 @@ Versions are `year.week.version`: 2026.52.1 is the first release of week 52 of 2
 
 ## [Unreleased]
 
+## [2026.52.2] - 2026-12-23
+
 ### Changed
 - The check for new versions can now also be used by vibeRacingDashboards and vibeRacingHub, each for its own releases. In this app it works as before.
 
@@ -220,7 +222,8 @@ Versions are `year.week.version`: 2026.52.1 is the first release of week 52 of 2
 - Edit layout mode (drag to move, mouse wheel to resize), global hotkeys, dark and light theme.
 - Per-user installer (no admin rights) and a portable zip.
 
-[Unreleased]: https://github.com/c4seum/vibeRacingOverlays/compare/v2026.52.1...HEAD
+[Unreleased]: https://github.com/c4seum/vibeRacingOverlays/compare/v2026.52.2...HEAD
+[2026.52.2]: https://github.com/c4seum/vibeRacingOverlays/compare/v2026.52.1...v2026.52.2
 [2026.52.1]: https://github.com/c4seum/vibeRacingOverlays/compare/v1.5.0...v2026.52.1
 [1.1.1]: https://github.com/c4seum/vibeRacingOverlays/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/c4seum/vibeRacingOverlays/compare/v1.0.1...v1.1.0
