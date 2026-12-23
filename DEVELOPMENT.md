@@ -40,22 +40,25 @@ Command-line options for design and debugging:
 
 ## Releasing a new version
 
-1. In `CHANGELOG.md`, rename `## [Unreleased]` to `## [1.1.1] - <date>`, add a new empty `## [Unreleased]` above it and update the compare links at the bottom.
+The version is `year.week.version` (2026.52.1 = the first release of ISO week 52 of 2026). `.\tools\next-version.ps1` gives the next number.
+
+1. In `CHANGELOG.md`, rename `## [Unreleased]` to `## [2026.52.1] - <date>`, add a new empty `## [Unreleased]` above it and update the compare links at the bottom.
 2. Commit, push and tag:
 
 ```powershell
-git commit -am "Release 1.1.1"
+git commit -am "Release 2026.52.1"
 git push                   # "Build" workflow checks that it still compiles, no release
-git tag v1.1.1
-git push origin v1.1.1     # "Release" workflow builds the installer + zip and publishes a GitHub Release
+git tag v2026.52.1
+git push origin v2026.52.1 # "Release" workflow builds the installer + zip and publishes a GitHub Release
 ```
 
 - The release notes are that version's section of `CHANGELOG.md` (`tools/changelog-section.ps1`), followed by GitHub's generated list of commits.
-- Only a pushed tag in the form `vX.Y.Z` creates a release; a normal `git push` never does.
-- The version number comes from the tag (`v1.0.1` -> 1.0.1), in the app, the installer and the file names.
-- Last digit = fixes only, middle digit = new features.
+- Only a pushed tag in the form `v2026.52.1` creates a release; a normal `git push` never does.
+- The version number comes from the tag (`v2026.52.1` -> 2026.52.1), in the app, the installer and the file names.
+- `tools/build-app.ps1` (installer and zip), `tools/publish-app-dev.ps1` (DEV build), `tools/next-version.ps1` and `tools/changelog-section.ps1` are also used by vibeRacingDashboards and vibeRacingHub, through their submodule. So is the installer project: `SetupApp`, `SetupAbout`, `SetupKeeps` and `SetupIcon` say which program it installs.
+- Another program that contains the overlays passes their version as `OverlaysVersion`, not `Version`: that would give every project the same number.
 
-To build the release files locally: `.\build-release.ps1 -Version 1.0.0` writes the installer and the portable zip to `dist\`.
+To build the release files locally: `.\build-release.ps1 -Version 2026.52.1` writes the installer and the portable zip to `dist\`.
 
 The installer is per-user, needs no admin rights and runs as-is on Windows 10/11 (it's built on .NET Framework 4.8). The app itself is self-contained, with .NET 8 included.
 

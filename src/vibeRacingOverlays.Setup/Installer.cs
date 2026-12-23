@@ -10,10 +10,15 @@ namespace vibeRacingOverlays.Setup
     /// <summary>Per-user install (no admin): files, shortcuts and the "Apps & features" entry.</summary>
     internal static class Installer
     {
-        public const string AppName = "vibeRacingOverlays";
-        public const string ExeName = "vibeRacingOverlays.exe";
+        static readonly Assembly Me = Assembly.GetExecutingAssembly();
+        /// <summary>The program in this setup; the project file fills these in (SetupApp, SetupAbout, SetupKeeps).</summary>
+        public static readonly string AppName = Me.GetCustomAttribute<AssemblyProductAttribute>().Product;
+        public static readonly string About = Text("About"), Keeps = Text("Keeps");
+        public static readonly string ExeName = AppName + ".exe";
         public const string UninstallerName = "uninstall.exe";
-        const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\vibeRacingOverlays";
+        static readonly string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\" + AppName;
+
+        static string Text(string key) { return Me.GetCustomAttributes<AssemblyMetadataAttribute>().First(a => a.Key == key).Value; }
 
         public static string Version
         {
@@ -42,9 +47,15 @@ namespace vibeRacingOverlays.Setup
                 return k != null ? k.GetValue("InstallLocation") as string : null;
         }
 
-        public static Process[] RunningApp()
+        /// <summary>The copies of the program in this folder. A DEV build or a portable copy somewhere else can stay open.</summary>
+        public static Process[] RunningApp(string folder)
         {
-            return Process.GetProcessesByName(Path.GetFileNameWithoutExtension(ExeName));
+            string exe = Path.GetFullPath(Path.Combine(folder, ExeName));
+            return Process.GetProcessesByName(AppName).Where(p =>
+            {
+                try { return string.Equals(p.MainModule.FileName, exe, StringComparison.OrdinalIgnoreCase); }
+                catch { return true; }   // can't tell: better to ask
+            }).ToArray();
         }
 
         public static void Install(string folder, bool desktopShortcut, Action<string> progress)
@@ -149,7 +160,7 @@ namespace vibeRacingOverlays.Setup
             s.TargetPath = target;
             s.WorkingDirectory = workingDir;
             s.IconLocation = target + ",0";
-            s.Description = "vibeRacingOverlays - iRacing overlays";
+            s.Description = AppName + " - " + About;
             s.Save();
         }
     }

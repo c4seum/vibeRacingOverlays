@@ -25,7 +25,7 @@ namespace vibeRacingOverlays.Setup
                 string folder = d >= 0 && d + 1 < args.Length ? args[d + 1] : Installer.InstalledFolder() ?? Installer.DefaultFolder;
                 try
                 {
-                    SetupForm.CloseRunningApp(true);
+                    SetupForm.CloseRunningApp(folder, true);
                     Installer.Install(folder, !args.Contains("--no-desktop", StringComparer.OrdinalIgnoreCase), msg => { });
                     if (args.Contains("--launch", StringComparer.OrdinalIgnoreCase))
                         Process.Start(new ProcessStartInfo(Path.Combine(folder, Installer.ExeName)) { WorkingDirectory = folder, UseShellExecute = true });
@@ -40,18 +40,18 @@ namespace vibeRacingOverlays.Setup
 
         static int RunUninstall(bool quiet)
         {
-            const string title = "vibeRacingOverlays";
-            if (!quiet && MessageBox.Show("Remove vibeRacingOverlays from this computer?", title, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+            string title = Installer.AppName;
+            if (!quiet && MessageBox.Show("Remove " + title + " from this computer?", title, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
                 return 1;
-            if (!SetupForm.CloseRunningApp(quiet)) return 1;
+            if (!SetupForm.CloseRunningApp(Installer.InstalledFolder() ?? AppDomain.CurrentDomain.BaseDirectory, quiet)) return 1;
 
             bool removeSettings = !quiet && MessageBox.Show(
-                "Also remove your layouts, presets and settings?\n\nChoose No to keep them for a later reinstall.",
+                "Also remove your " + Installer.Keeps + "?\n\nChoose No to keep them for a later reinstall.",
                 title, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.Yes;
             try
             {
                 Installer.Uninstall(removeSettings);
-                if (!quiet) MessageBox.Show("vibeRacingOverlays has been removed.", title, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                if (!quiet) MessageBox.Show(title + " has been removed.", title, MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return 0;
             }
             catch (Exception ex)
@@ -70,14 +70,14 @@ namespace vibeRacingOverlays.Setup
 
         readonly TextBox folderBox = new TextBox();
         readonly CheckBox desktop = new CheckBox { Text = "Create a desktop shortcut", Checked = true, AutoSize = true };
-        readonly CheckBox launch = new CheckBox { Text = "Start vibeRacingOverlays after installation", Checked = true, AutoSize = true };
+        readonly CheckBox launch = new CheckBox { Text = "Start " + Installer.AppName + " after installation", Checked = true, AutoSize = true };
         readonly Button install = new Button { Text = "Install", Width = 110, Height = 32 };
         readonly Button cancel = new Button { Text = "Cancel", Width = 110, Height = 32 };
         readonly Label status = new Label { AutoSize = true };
 
         public SetupForm()
         {
-            Text = "vibeRacingOverlays " + Installer.Version + " Setup";
+            Text = Installer.AppName + " " + Installer.Version + " Setup";
             Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false; MinimizeBox = false;
@@ -87,13 +87,13 @@ namespace vibeRacingOverlays.Setup
             BackColor = Bg; ForeColor = Fg;
             Font = new Font("Segoe UI", 9.5f);
 
-            var title = new Label { Text = "vibeRacingOverlays", Font = new Font("Segoe UI Semibold", 18f), AutoSize = true, Location = new Point(24, 20) };
-            var sub = new Label { Text = "Lightweight iRacing overlays  -  version " + Installer.Version, ForeColor = Muted, AutoSize = true, Location = new Point(27, 58) };
+            var title = new Label { Text = Installer.AppName, Font = new Font("Segoe UI Semibold", 18f), AutoSize = true, Location = new Point(24, 20) };
+            var sub = new Label { Text = Installer.About + "  -  version " + Installer.Version, ForeColor = Muted, AutoSize = true, Location = new Point(27, 58) };
 
             string existing = Installer.InstalledFolder();
             var info = new Label
             {
-                Text = existing != null ? "An existing installation will be updated. Your layouts, presets and settings are kept."
+                Text = existing != null ? "An existing installation will be updated. Your " + Installer.Keeps + " are kept."
                                         : "Installs for your Windows user only; no administrator rights needed.",
                 ForeColor = Muted, AutoSize = true, Location = new Point(27, 96),
             };
@@ -106,7 +106,7 @@ namespace vibeRacingOverlays.Setup
             Style(browse, false);
             browse.Click += (s, e) =>
             {
-                using (var d = new FolderBrowserDialog { SelectedPath = folderBox.Text, Description = "Install vibeRacingOverlays to:" })
+                using (var d = new FolderBrowserDialog { SelectedPath = folderBox.Text, Description = "Install " + Installer.AppName + " to:" })
                     if (d.ShowDialog(this) == DialogResult.OK) folderBox.Text = Path.Combine(d.SelectedPath, Path.GetFileName(d.SelectedPath).Equals(Installer.AppName, StringComparison.OrdinalIgnoreCase) ? "" : Installer.AppName);
             };
 
@@ -133,11 +133,11 @@ namespace vibeRacingOverlays.Setup
         }
 
         /// <summary>The app must not run while its exe is replaced or removed.</summary>
-        public static bool CloseRunningApp(bool quiet)
+        public static bool CloseRunningApp(string folder, bool quiet)
         {
-            var running = Installer.RunningApp();
+            var running = Installer.RunningApp(folder);
             if (running.Length == 0) return true;
-            if (!quiet && MessageBox.Show("vibeRacingOverlays is running. Close it to continue?", "vibeRacingOverlays",
+            if (!quiet && MessageBox.Show(Installer.AppName + " is running. Close it to continue?", Installer.AppName,
                     MessageBoxButtons.OKCancel, MessageBoxIcon.Exclamation) != DialogResult.OK)
                 return false;
             foreach (var p in running)
@@ -146,7 +146,7 @@ namespace vibeRacingOverlays.Setup
                 // older versions don't have this event and close with their window
                 try
                 {
-                    using (var ev = System.Threading.EventWaitHandle.OpenExisting(@"Local\vibeRacingOverlays-exit-" + p.Id)) ev.Set();
+                    using (var ev = System.Threading.EventWaitHandle.OpenExisting(@"Local\" + Installer.AppName + "-exit-" + p.Id)) ev.Set();
                     if (p.WaitForExit(6000)) continue;
                 }
                 catch { }
@@ -160,7 +160,7 @@ namespace vibeRacingOverlays.Setup
         {
             string folder = folderBox.Text.Trim();
             if (folder.Length == 0) return;
-            if (!CloseRunningApp(false)) return;
+            if (!CloseRunningApp(folder, false)) return;
 
             install.Enabled = cancel.Enabled = false;
             try
@@ -170,13 +170,13 @@ namespace vibeRacingOverlays.Setup
                 if (launch.Checked)
                     Process.Start(new ProcessStartInfo(Path.Combine(folder, Installer.ExeName)) { WorkingDirectory = folder, UseShellExecute = true });
                 else
-                    MessageBox.Show(this, "vibeRacingOverlays has been installed.\nYou can start it from the Start menu.", "vibeRacingOverlays", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    MessageBox.Show(this, Installer.AppName + " has been installed.\nYou can start it from the Start menu.", Installer.AppName, MessageBoxButtons.OK, MessageBoxIcon.Information);
                 Close();
             }
             catch (Exception ex)
             {
                 status.Text = "";
-                MessageBox.Show(this, "Installation failed:\n" + ex.Message, "vibeRacingOverlays", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(this, "Installation failed:\n" + ex.Message, Installer.AppName, MessageBoxButtons.OK, MessageBoxIcon.Error);
                 install.Enabled = cancel.Enabled = true;
             }
         }

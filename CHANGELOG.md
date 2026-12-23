@@ -2,9 +2,11 @@
 
 All notable changes to vibeRacingOverlays, newest first. Each version is a git tag (`vX.Y.Z`) and a GitHub Release with the installer and the portable zip, so any older version can be downloaded or checked out again.
 
-Versions: the last digit is for fixes only, the middle digit for new features.
+Versions are `year.week.version`: 2026.52.1 is the first release of week 52 of 2026. Up to 1.5.0 the numbers counted features and fixes.
 
 ## [Unreleased]
+
+## [2026.52.1] - 2026-12-23
 
 ### Added
 - **Two new widget styles, Klasse and Focus**, for the Standings, Relative and Fuel calculator (Text & size > Style). Klasse: class, position and states in blocks of colour. Focus: one key figure stands out, the rest is quiet. New widgets and fresh installs start in Klasse with the font Lexend. **Your existing widgets keep their look** (style "Classic") until you change it; going back brings your old font and sizes back.
@@ -39,6 +41,7 @@ Versions: the last digit is for fixes only, the middle digit for new features.
 - **Layouts can switch by themselves** (*Layout > Switch automatically...*): rules choose the layout by session type (practice, qualifying, race), in or out of the car, and the number of screens. Off by default.
 
 ### Changed
+- **New version numbers**: year, week and the number of the release in that week. This one follows 1.5.0.
 - **New logo and app icon**: a yellow V over a blue and red O. It stays readable at the size of the taskbar and the tray.
 - **Softer text in all widgets**, also your existing ones: letters are no longer forced to the pixel grid, which made them look sharp and uneven. Sizes and positions stay the same.
 - New **Default presets**: Klasse, Lexend. Your existing widgets stay as they are; "Reset" keeps a widget's style and goes back to the defaults of that style.
@@ -48,6 +51,7 @@ Versions: the last digit is for fixes only, the middle digit for new features.
 - The widgets and their editor can also run inside another program, on that program's telemetry (for vibeRacingHub, in development). The app itself works as before and needs nothing else.
 
 ### Fixed
+- The installer only closes the copy of the app that it replaces, not a portable copy in another folder.
 - Fuel calculator: **Laps in race** (and so the refuel amount) was wrong at the start of a timed race: on the grid and the pace lap it showed less than 1 lap instead of the whole race, and during lap 3 it could be up to 4 laps short, because the slow first lap was taken as the pace.
 - Fuel calculator: the winner no longer sees one more lap to go after taking the checkered flag.
 - Fuel calculator: values are rounded to the safe side in every style, also in your existing widgets. Refuel and laps in race go up; fuel level, laps left and fuel at the end go down. (Table and Classic rounded to the nearest 0.01, laps in race to the nearest 0.1.)
@@ -213,7 +217,8 @@ Versions: the last digit is for fixes only, the middle digit for new features.
 - Edit layout mode (drag to move, mouse wheel to resize), global hotkeys, dark and light theme.
 - Per-user installer (no admin rights) and a portable zip.
 
-[Unreleased]: https://github.com/c4seum/vibeRacingOverlays/compare/v1.1.1...HEAD
+[Unreleased]: https://github.com/c4seum/vibeRacingOverlays/compare/v2026.52.1...HEAD
+[2026.52.1]: https://github.com/c4seum/vibeRacingOverlays/compare/v1.5.0...v2026.52.1
 [1.1.1]: https://github.com/c4seum/vibeRacingOverlays/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/c4seum/vibeRacingOverlays/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/c4seum/vibeRacingOverlays/compare/v1.0.0...v1.0.1

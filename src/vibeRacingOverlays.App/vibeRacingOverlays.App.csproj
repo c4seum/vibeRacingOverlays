@@ -15,7 +15,8 @@
     <AssemblyName>vibeRacingOverlays</AssemblyName>
     <RootNamespace>vibeRacingOverlays.App</RootNamespace>
     <ApplicationIcon>app.ico</ApplicationIcon>
-    <Version>1.0.0</Version>
+    <!-- a property of its own: a program that contains the overlays has another version -->
+    <Version Condition="'$(OverlaysVersion)' != ''">$(OverlaysVersion)</Version>
     <Product>vibeRacingOverlays</Product>
     <Company>vibeRacingOverlays</Company>
     <AssemblyTitle>vibeRacingOverlays</AssemblyTitle>

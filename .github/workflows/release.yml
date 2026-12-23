@@ -1,6 +1,6 @@
 # Publishes a release when a version tag is pushed:
-#   git tag v1.0.1
-#   git push origin v1.0.1
+#   git tag v2026.52.1
+#   git push origin v2026.52.1
 # Builds the installer + portable zip (build-release.ps1) and attaches them to a GitHub Release.
 # The release notes come from the version's section in CHANGELOG.md (move [Unreleased] to the version before tagging).
 name: Release
