@@ -1,14 +1,13 @@
-<Window x:Class="vibeRacingOverlays.App.MainWindow"
+<UserControl x:Class="vibeRacingOverlays.App.Editor"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="vibeRacingOverlays" Icon="app.ico" Height="900" Width="1480"
-        Background="{DynamicResource Bg}" Foreground="{DynamicResource Fg}" WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource Bg}" Foreground="{DynamicResource Fg}"
         FontFamily="{StaticResource UiFont}" FontSize="13" UseLayoutRounding="True" AllowDrop="True">
     <DockPanel>
         <!-- top bar: app name and data status on the left, the global actions on the right -->
         <Border DockPanel.Dock="Top" Background="{DynamicResource Panel}" Padding="16,8" BorderBrush="{DynamicResource Divider}" BorderThickness="0,0,0,1">
             <DockPanel LastChildFill="False">
-                <Image Source="/app.ico" Width="22" Height="22" Margin="0,0,10,0" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
+                <Image Source="app.ico" Width="22" Height="22" Margin="0,0,10,0" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
                 <TextBlock x:Name="AppTitle" Text="vibeRacingOverlays" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,14,0"/>
                 <!-- presets and files for the active layout and the selected widget (filled when opened) -->
                 <Menu x:Name="MainMenu" VerticalAlignment="Center" Margin="0,0,14,0">
@@ -16,7 +15,7 @@
                     <MenuItem x:Name="WidgetMenu" Header="Widget" ToolTip="Presets of the selected widget, export and import"><MenuItem Header="..."/></MenuItem>
                     <MenuItem x:Name="HotkeysMenu" Header="Hotkeys" ToolTip="Keys and wheel or button box buttons for widgets, layouts and fuel"/>
                 </Menu>
-                <!-- undo / redo of the active layout (MainWindow.Undo.cs) -->
+                <!-- undo / redo of the active layout (Editor.Undo.cs) -->
                 <Button x:Name="UndoButton" Style="{StaticResource IconButton}" Content="&#xE7A7;" IsEnabled="False" ToolTipService.ShowOnDisabled="True" VerticalAlignment="Center" Margin="0,0,4,0"/>
                 <Button x:Name="RedoButton" Style="{StaticResource IconButton}" Content="&#xE7A6;" IsEnabled="False" ToolTipService.ShowOnDisabled="True" VerticalAlignment="Center" Margin="0,0,14,0"/>
                 <Border CornerRadius="12" Padding="10,4" Background="{DynamicResource Field}" VerticalAlignment="Center" Margin="0,0,14,0">
@@ -25,7 +24,7 @@
                         <TextBlock x:Name="StatusText" Text="-" FontSize="12" Foreground="{DynamicResource Muted}" VerticalAlignment="Center"/>
                     </StackPanel>
                 </Border>
-                <TextBlock Text="Data" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                <TextBlock x:Name="SourceLabel" Text="Data" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                 <ComboBox x:Name="SourceBox" Width="110" VerticalAlignment="Center" ToolTip="Where the widgets get their data: Auto (iRacing when it runs, otherwise the demo race), iRacing or Demo"/>
 
                 <ToggleButton x:Name="OverlaysToggle" DockPanel.Dock="Right" Content="Toggle overlay" ToolTip="Show or hide all widgets" Margin="0"/>
@@ -85,7 +84,7 @@
         </Border>
 
         <!-- preview + settings + position; stacked (preview on top, position right of the settings)
-             or side by side (settings left, preview and position right), see MainWindow.ApplyEditorLayout -->
+             or side by side (settings left, preview and position right), see Editor.ApplyEditorLayout -->
         <Grid x:Name="EditorGrid">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
@@ -99,7 +98,7 @@
             <ContentControl x:Name="PreviewHost"/>
             <GridSplitter x:Name="EditorSplitter" Width="4" HorizontalAlignment="Stretch" Visibility="Collapsed"
                           Background="{DynamicResource Divider}" ResizeBehavior="PreviousAndNext"/>
-            <!-- fixed-width blocks, centred in their area (widths: MainWindow.SettingsWidth / PositionWidth) -->
+            <!-- fixed-width blocks, centred in their area (widths: Editor.SettingsWidth / PositionWidth) -->
             <ScrollViewer x:Name="SettingsScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="20,16">
                 <StackPanel x:Name="SettingsHost" Width="620" HorizontalAlignment="Center"/>
             </ScrollViewer>
@@ -108,4 +107,4 @@
             </ScrollViewer>
         </Grid>
     </DockPanel>
-</Window>
+</UserControl>

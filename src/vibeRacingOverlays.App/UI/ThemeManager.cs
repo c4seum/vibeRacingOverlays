@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
+using vibeRacingOverlays.App.Core;
 
 namespace vibeRacingOverlays.App.UI
 {
@@ -15,7 +16,7 @@ namespace vibeRacingOverlays.App.UI
         {
             Current = theme;
             var dicts = Application.Current.Resources.MergedDictionaries;
-            var dict = new ResourceDictionary { Source = new Uri("Themes/" + theme + ".xaml", UriKind.Relative) };
+            var dict = new ResourceDictionary { Source = new Uri(BuildInfo.Resources + "Themes/" + theme + ".xaml") };
             if (dicts.Count > 0) dicts[0] = dict; else dicts.Add(dict);
             foreach (Window w in Application.Current.Windows) ApplyTitleBar(w);
         }

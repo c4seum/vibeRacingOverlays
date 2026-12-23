@@ -66,7 +66,7 @@ namespace vibeRacingOverlays.App.Rendering
             { "Jura", new Entry { Family = "Jura", Bundled = true } },
         };
 
-        static readonly Uri PackRoot = new Uri("pack://application:,,,/");
+        static readonly Uri PackRoot = new Uri(Core.BuildInfo.Resources);
         static readonly Dictionary<string, FontFamily> families = new Dictionary<string, FontFamily>(StringComparer.OrdinalIgnoreCase);
 
         const string RegularSuffix = "|regular";
